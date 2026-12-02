@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMPM • CAD / MDT — Système Tactique Opérationnel (Drania Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bmpm: {
+              950: '#040914',
+              900: '#081226',
+              850: '#0c1a36',
+              800: '#112447',
+              700: '#1a3566',
+              accent: '#3b82f6',
+              red: '#ef4444',
+              amber: '#f59e0b',
+              emerald: '#10b981'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #040914;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    @keyframes strobeAlert {
+      0%, 100% {
+        background-color: rgba(185, 28, 28, 0.94);
+        box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.95);
+      }
+      50% {
+        background-color: rgba(15, 23, 42, 0.96);
+        box-shadow: inset 0 0 90px rgba(245, 158, 11, 0.9);
+      }
+    }
+
+    .bip-strobe {
+      animation: strobeAlert 0.8s infinite ease-in-out;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.95); }
+      50% { border-color: rgba(245, 158, 11, 0.95); }
+    }
+
+    .urgent-card {
+      animation: pulseBorder 1.4s infinite;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #081226;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1a3566;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b82f6;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-document-area, #printable-document-area * {
+        visibility: visible;
+      }
+      #printable-document-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-500 selection:text-white">
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[95] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL BIP ALERTE DÉPART PLEIN ÉCRAN (SYSTÈME DE BIP MARIN-POMPIER)     -->
+  <!-- ===================================================================== -->
+  <div id="bip-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bip-strobe backdrop-blur-md">
+    <div class="max-w-3xl w-full bg-slate-950/95 border-2 border-red-500 rounded-2xl shadow-2xl overflow-hidden text-white">
+      <div class="bg-gradient-to-r from-red-600 to-amber-600 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-4 w-4 rounded-full bg-white animate-ping"></span>
+          <span class="font-mono font-extrabold tracking-widest text-base sm:text-xl uppercase">ORDRE DE DÉPART • CTA-CODIS BMPM</span>
+        </div>
+        <span id="bip-ticket-id" class="font-mono text-sm bg-black/50 px-3 py-1 rounded-lg border border-white/25">#INTER-000</span>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <span id="bip-urgence-badge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/40 mb-2">
+              U1 — DÉPART IMMÉDIAT
+            </span>
+            <h2 id="bip-motif" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              SUAP — ARRÊT CARDIO-RESPIRATOIRE
+            </h2>
+          </div>
+          <div class="text-left sm:text-right font-mono">
+            <div class="text-xs text-slate-400">HEURE D'ALERTE</div>
+            <div id="bip-heure" class="text-2xl font-bold text-amber-400">16:26:00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-bmpm-900/90 border border-bmpm-700 rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-1">📍 LOCALISATION & POINT REMARQUABLE</div>
+            <div id="bip-adresse" class="text-base sm:text-lg font-bold text-white">Quai des Belges, 13001 Marseille</div>
+            <div id="bip-cis" class="text-xs text-slate-400 mt-1 font-mono">Secteur : CIS Canebière</div>
+          </div>
+
+          <div class="bg-bmpm-900/90 border border-bmpm-700 rounded-xl p-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1">🚒 MOYENS DÉCLENCHÉS</div>
+            <div id="bip-engins" class="flex flex-wrap gap-2 mt-2"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">📋 RENSEIGNEMENTS REQUÉRANT & CONSIGNES CODIS</div>
+          <p id="bip-observations" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+          <button onclick="rejouerVocalBip()" class="w-full sm:w-auto px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 border border-slate-700 transition">
+            <span>🔊</span> Répéter l'annonce vocale
+          </button>
+
+          <button onclick="acquitterDepartBip()" class="w-full sm:w-auto flex-1 sm:max-w-md px-6 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base tracking-wide shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-3 transition transform active:scale-95">
+            <span>✅</span> ACQUITTER LE DÉPART (EN ROUTE)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONSULTATION / IMPRESSION DOCUMENT (FICHE BILAN OU FEUILLE DE GARDE) -->
+  <div id="view-doc-modal" class="fixed inset-0 z-[85] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div class="max-w-4xl w-full bg-bmpm-900 border border-bmpm-700 rounded-2xl shadow-2xl overflow-hidden my-8">
+      <div class="bg-bmpm-950 px-6 py-4 border-b border-bmpm-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="modal-doc-title" class="text-blue-400 font-bold">📄 DOCUMENT OPÉRATIONNEL BMPM</span>
+          <span id="modal-doc-ref" class="font-mono text-xs bg-bmpm-800 px-2.5 py-1 rounded-md text-slate-300"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+            🖨️ Imprimer / PDF
+          </button>
+          <button onclick="closeDocModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+            ✕ Fermer
+          </button>
+        </div>
+      </div>
+      <div id="printable-document-area" class="p-6 space-y-5 text-sm text-slate-200 max-h-[80vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ÉCRAN 1 : CONNEXION / SÉLECTION DE PROFIL & RÔLE                       -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="flex-1 flex items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-bmpm-800 via-bmpm-950 to-black">
+    <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 bg-bmpm-900/90 border border-bmpm-700/80 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
+
+      <!-- Colonne gauche : Identité BMPM & Accès Rapide -->
+      <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-bmpm-800">
+        <div>
+          <div class="flex items-center gap-4 mb-6">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 via-blue-800 to-blue-500 p-0.5 shadow-lg shrink-0">
+              <div class="w-full h-full bg-bmpm-950 rounded-[14px] flex items-center justify-center">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" stroke="#ef4444" fill="rgba(239,68,68,0.18)"/>
+                  <path d="M12 6v12M8.5 14.5c0 1.93 1.57 3.5 3.5 3.5s3.5-1.57 3.5-3.5M8.5 10h7" stroke="#3b82f6" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30 rounded">BMPM MARSEILLE</span>
+                <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded">CAD / MDT DRANIA</span>
+              </div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-1">
+                Bataillon de Marins-Pompiers de Marseille
+              </h1>
+              <p class="text-xs text-slate-400">Système de Gestion Opérationnelle, Alerte BIP, Feuille de Garde & Bilan SUAP</p>
+            </div>
+          </div>
+
+          <div class="bg-bmpm-950/80 border border-bmpm-800 rounded-xl p-4 mb-6">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⚡ Connexion Rapide 1-Clic (Démo RP)</span>
+              <span class="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Sync Temps Réel Active
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+              Ouvrez ce fichier dans <strong>deux onglets</strong> : connectez l'un en <strong>CTA-CODIS</strong> et l'autre en <strong>Personnel CIS</strong> pour déclencher le BIP à distance.
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button onclick="quickLogin('codis')" class="group text-left p-3.5 rounded-xl bg-bmpm-900 hover:bg-red-950/40 border border-bmpm-700 hover:border-red-500/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl">📡</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/20 text-red-400 font-bold">CODIS</span>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-white group-hover:text-red-300">CTA-CODIS</div>
+                  <div class="text-[11px] text-slate-400">Salle Ops • Déclencher BIP</div>
+                </div>
+              </button>
+
+              <button onclick="quickLogin('personnel')" class="group text-left p-3.5 rounded-xl bg-bmpm-900 hover:bg-blue-950/50 border border-bmpm-700 hover:border-blue-400/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl">🚒</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold">GARDE</span>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-white group-hover:text-blue-300">Personnel CIS</div>
+                  <div class="text-[11px] text-slate-400">BIP, Feuille de Garde & Bilan</div>
+                </div>
+              </button>
+
+              <button onclick="quickLogin('admin')" class="group text-left p-3.5 rounded-xl bg-bmpm-900 hover:bg-amber-950/40 border border-bmpm-700 hover:border-amber-500/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl">🎖️</span>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">ADMIN</span>
+                </div>
+                <div>
+                  <div class="font-bold text-sm text-white group-hover:text-amber-300">État-Major</div>
+                  <div class="text-[11px] text-slate-400">20 Grades BMPM, CIS & Engins</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-bmpm-800/80">
+          <button onclick="playFirefighterBipSound(); showToast('Test sonore BIP effectué !', 'info');" class="px-3.5 py-2 rounded-xl bg-bmpm-800 hover:bg-bmpm-700 text-blue-300 text-xs font-semibold border border-bmpm-600 flex items-center gap-2 transition">
+            <span>🔔</span> Tester le son du BIP
+          </button>
+          <button onclick="downloadStandaloneHtml()" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 text-xs font-semibold border border-emerald-500/40 flex items-center gap-2 transition">
+            <span>⬇️</span> Télécharger index.html
+          </button>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Connexion par Matricule -->
+      <div class="lg:col-span-5 p-6 sm:p-8 bg-bmpm-950/60 flex flex-col justify-center">
+        <h2 class="text-lg font-bold text-white mb-1">Authentification Matricule BMPM</h2>
+        <p class="text-xs text-slate-400 mb-5">Saisissez votre matricule ou code d'accès délivré par l'État-Major.</p>
+
+        <form onsubmit="handleCredentialLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Matricule BMPM</label>
+            <input id="login-matricule" type="text" required placeholder="Ex: BMPM-101, CODIS-01, ADMIN-01" value="BMPM-101"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Code d'accès</label>
+            <input id="login-password" type="password" required placeholder="••••••••" value="1234"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-blue-950/50 transition">
+            ACCÉDER AU TERMINAL MDT →
+          </button>
+        </form>
+
+        <div class="mt-6 p-3 rounded-xl bg-bmpm-900/60 border border-bmpm-800/80 text-[11px] text-slate-400 space-y-1 font-mono">
+          <div class="text-slate-300 font-semibold">Comptes pré-enregistrés (code : 1234) :</div>
+          <div>• <span class="text-amber-400">ADMIN-01</span> : Vice-amiral (VA) Valéry — Commandant BMPM</div>
+          <div>• <span class="text-red-400">CODIS-01</span> : Major (MAJ) Rossi — Chef de Salle CODIS</div>
+          <div>• <span class="text-blue-400">BMPM-101</span> : Premier maître (PM) Casanova — CIS Canebière</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ÉCRAN 2 : APPLICATION PRINCIPALE (CONNECTÉ)                           -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+
+    <!-- BARRE DE NAVIGATION TACTIQUE SUPÉRIEURE -->
+    <header class="bg-bmpm-950 border-b border-bmpm-800 sticky top-0 z-40">
+      <div class="max-w-[1650px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Gauche : Logo + Rôle + Galon -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-blue-700 flex items-center justify-center font-extrabold text-white text-sm shadow">
+            🚒
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-white text-sm sm:text-base tracking-tight">BMPM • CAD/MDT</span>
+              <span id="header-role-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                PERSONNEL
+              </span>
+            </div>
+            <div id="header-user-info" class="text-[11px] text-slate-400 font-mono flex items-center gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Centre : Onglets des modules -->
+        <nav class="flex items-center gap-1.5 bg-bmpm-900 p-1 rounded-xl border border-bmpm-800 overflow-x-auto max-w-full">
+          <button onclick="switchWorkspace('codis')" id="nav-btn-codis" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">
+            📡 CTA-CODIS
+          </button>
+          <button onclick="switchWorkspace('personnel')" id="nav-btn-personnel" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">
+            🚒 Personnel & Feuille de Garde
+          </button>
+          <button onclick="switchWorkspace('bilan')" id="nav-btn-bilan" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">
+            🩺 Fiche Bilan SUAP
+          </button>
+          <button onclick="switchWorkspace('admin')" id="nav-btn-admin" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">
+            🎖️ État-Major & Grades
+          </button>
+        </nav>
+
+        <!-- Droite : Actions rapides + Horloge + Téléchargement -->
+        <div class="flex items-center gap-2">
+          <button onclick="simulateIncomingAlert()" title="Simuler une alerte CODIS immédiate" class="px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/40 text-xs font-bold flex items-center gap-1.5 transition">
+            <span>🚨</span> <span class="hidden sm:inline">Simuler BIP</span>
+          </button>
+          <button onclick="downloadStandaloneHtml()" title="Télécharger le fichier index.html autonome" class="px-2.5 py-1.5 rounded-xl bg-bmpm-800 hover:bg-bmpm-700 text-emerald-400 border border-bmpm-700 text-xs font-bold transition">
+            ⬇️ <span class="hidden lg:inline">index.html</span>
+          </button>
+          <div class="hidden md:flex flex-col items-end px-2.5 py-1 rounded-lg bg-bmpm-900 border border-bmpm-800 font-mono">
+            <span class="text-[9px] text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> CODIS LIVE</span>
+            <span id="live-clock" class="text-xs font-bold text-blue-400">16:26:00</span>
+          </div>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition">
+            Quitter
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENEUR PRINCIPAL DES WORKSPACES -->
+    <main class="flex-1 max-w-[1650px] w-full mx-auto p-4 sm:p-6">
+
+      <!-- ================================================================= -->
+      <!-- WORKSPACE 1 : CTA-CODIS (CENTRE DE TRAITEMENT DE L'ALERTE)        -->
+      <!-- ================================================================= -->
+      <section id="workspace-codis" class="hidden space-y-6">
+        <!-- Bandeau Statistiques Temps Réel -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-semibold uppercase">Interventions Actives</div>
+            <div id="stat-codis-actives" class="text-2xl sm:text-3xl font-extrabold text-red-400 font-mono mt-1">1</div>
+          </div>
+          <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-semibold uppercase">Engins Disponibles</div>
+            <div id="stat-codis-dispo" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono mt-1">7</div>
+          </div>
+          <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-semibold uppercase">Engins Engagés</div>
+            <div id="stat-codis-engages" class="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono mt-1">1</div>
+          </div>
+          <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-semibold uppercase">Fiches Bilans SUAP</div>
+            <div id="stat-codis-bilans" class="text-2xl sm:text-3xl font-extrabold text-blue-400 font-mono mt-1">1</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Formulaire Prise d'Alerte & Déclenchement BIP -->
+          <div class="xl:col-span-5 bg-bmpm-900 border border-bmpm-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between border-b border-bmpm-800 pb-4 mb-5">
+              <div>
+                <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                  <span class="text-red-500">📡</span> Prise d'Alerte & Ordre de Départ
+                </h2>
+                <p class="text-xs text-slate-400">Déclenche le BIP sonore, vocal et visuel sur tous les terminaux.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 border border-red-500/30 font-mono text-xs font-bold">18 / 112</span>
+            </div>
+
+            <form onsubmit="createAndDispatchIntervention(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Nature du Sinistre</label>
+                <select id="codis-motif" required class="w-full px-3 py-2.5 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                  <optgroup label="🩺 SUAP — Secours d'Urgence Aux Personnes">
+                    <option value="SUAP — Malaise / Douleur thoracique">SUAP — Malaise / Douleur thoracique</option>
+                    <option value="SUAP — Arrêt Cardio-Respiratoire (ACR)">SUAP — Arrêt Cardio-Respiratoire (ACR)</option>
+                    <option value="SUAP — Accident de la Voie Publique (AVP)">SUAP — Accident de la Voie Publique (AVP)</option>
+                    <option value="SUAP — Chute de hauteur / Traumatisme">SUAP — Chute de hauteur / Traumatisme</option>
+                  </optgroup>
+                  <optgroup label="🔥 INCENDIE">
+                    <option value="INCENDIE — Feu d'appartement / Habitation">INCENDIE — Feu d'appartement / Habitation</option>
+                    <option value="INCENDIE — Feu de véhicule (VL / PL)">INCENDIE — Feu de véhicule (VL / PL)</option>
+                    <option value="INCENDIE — Feu de broussailles / Pinède">INCENDIE — Feu de broussailles / Pinède</option>
+                  </optgroup>
+                  <optgroup label="⚓ DIVERS & OPÉRATIONS SPÉCIALISÉES">
+                    <option value="DIVERS — Secours en mer / Sauvetage côtier">DIVERS — Secours en mer / Sauvetage côtier</option>
+                    <option value="DIVERS — Fuite de gaz / Odeur suspecte">DIVERS — Fuite de gaz / Odeur suspecte</option>
+                    <option value="DIVERS — Ascenseur bloqué / Ouverture de porte">DIVERS — Ascenseur bloqué / Ouverture de porte</option>
+                    <option value="DIVERS — Intervention GRIMP / Milieu périlleux">DIVERS — Intervention GRIMP / Milieu périlleux</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Degré d'urgence</label>
+                  <select id="codis-urgence" class="w-full px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs sm:text-sm">
+                    <option value="U1 — Départ Immédiat (UA)">🔴 U1 — Départ Immédiat (UA)</option>
+                    <option value="U2 — Urgent (UR)">🟠 U2 — Urgent (UR)</option>
+                    <option value="U3 — Normal">🔵 U3 — Normal</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Arrondissement Marseille</label>
+                  <select id="codis-arrondissement" class="w-full px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs sm:text-sm font-mono">
+                    <option value="13001">13001 — Vieux-Port / Canebière</option>
+                    <option value="13002">13002 — Joliette / Panier</option>
+                    <option value="13003">13003 — Belle de Mai / Saint-Mauront</option>
+                    <option value="13004">13004 — Cinq-Avenues / Chartreux</option>
+                    <option value="13005">13005 — Baille / Timone</option>
+                    <option value="13006">13006 — Castellane / Préfecture</option>
+                    <option value="13007">13007 — Endoume / Catalans / Pharo</option>
+                    <option value="13008">13008 — Prado / Pointe-Rouge / Bonneveine</option>
+                    <option value="13009">13009 — Mazargues / Luminy / Calanques</option>
+                    <option value="13010">13010 — Capelette / Saint-Loup</option>
+                    <option value="13011">13011 — La Valentine / Saint-Marcel</option>
+                    <option value="13012">13012 — Saint-Barnabé / Les Caillols</option>
+                    <option value="13013">13013 — Château-Gombert / Malpassé</option>
+                    <option value="13014">13014 — Plombières / Le Canet</option>
+                    <option value="13015">13015 — Saint-Louis / Les Aygalades</option>
+                    <option value="13016">13016 — L'Estaque / Saumaty</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Adresse & Point GPS / Remarquable</label>
+                <div class="flex gap-2">
+                  <input id="codis-adresse" type="text" required placeholder="Ex: 45 La Canebière (Face Opéra)"
+                    class="flex-1 px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+                  <button type="button" onclick="fillRandomMarseilleAddress()" class="px-3 py-2 rounded-xl bg-bmpm-800 hover:bg-bmpm-700 text-blue-400 text-xs font-bold border border-bmpm-600">
+                    🎲 Adresse
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nom Requérant</label>
+                  <input id="codis-requerant" type="text" placeholder="Témoin / M. Martin" class="w-full px-2.5 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Téléphone</label>
+                  <input id="codis-tel" type="text" placeholder="06 12 34 56 78" class="w-full px-2.5 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white font-mono text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-400 mb-1">Victimes est.</label>
+                  <input id="codis-victimes-nb" type="number" min="0" value="1" class="w-full px-2.5 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white font-mono text-xs" />
+                </div>
+              </div>
+
+              <!-- Sélection intelligente des engins -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Sélection des Engins Disponibles</label>
+                  <span id="codis-selected-armement" class="text-[11px] font-mono text-emerald-400">0 engin • 0 personnel</span>
+                </div>
+                <div id="codis-engins-selector" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 rounded-xl bg-bmpm-950 border border-bmpm-800"></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Consignes Particulières</label>
+                <textarea id="codis-observations" rows="2" placeholder="Digicode, étage, risques spécifiques, SMUR demandé..."
+                  class="w-full px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs focus:outline-none focus:border-blue-500"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-lg shadow-red-950/60 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+                <span>🚨</span> DÉCLENCHER L'ALERTE & ENVOYER LE BIP
+              </button>
+            </form>
+          </div>
+
+          <!-- Colonne droite : Suivi Interventions, Statuts Radio & Main Courante -->
+          <div class="xl:col-span-7 space-y-6">
+            <!-- Interventions Actives + Statuts Radio -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5">
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2 mb-4">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span> Interventions en Cours & Statuts Radio
+              </h3>
+              <div id="codis-active-interventions" class="space-y-4"></div>
+            </div>
+
+            <!-- Main Courante CODIS Horodatée -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                  <span>📟</span> Main Courante Opérationnelle CODIS
+                </h3>
+                <span class="text-[11px] font-mono text-slate-400">Horodatage automatique</span>
+              </div>
+              <form onsubmit="addManualMainCourante(event)" class="flex gap-2 mb-3">
+                <input id="mc-input" type="text" required placeholder="Ajouter un message radio ou événement dans la main courante..."
+                  class="flex-1 px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs focus:outline-none focus:border-blue-500" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">
+                  Noter
+                </button>
+              </form>
+              <div id="codis-main-courante" class="space-y-1.5 max-h-52 overflow-y-auto font-mono text-xs bg-bmpm-950 p-3 rounded-xl border border-bmpm-800"></div>
+            </div>
+
+            <!-- Synoptique Parc Engins -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5">
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2 mb-3">
+                <span>🚒</span> Synoptique Disponibilité Parc Engins
+              </h3>
+              <div id="codis-fleet-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- WORKSPACE 2 : PERSONNEL (BIP, FEUILLE DE GARDE 24H/JOUR/NUIT)     -->
+      <!-- ================================================================= -->
+      <section id="workspace-personnel" class="hidden space-y-6">
+        <!-- Carte identité & grade du marin-pompier connecté -->
+        <div class="bg-bmpm-900 border border-bmpm-700 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="perso-rank-emblem" class="shrink-0"></div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="perso-name-title" class="text-lg font-extrabold text-white">Premier maître Lucas Casanova</h2>
+                <span id="perso-matricule-badge" class="font-mono text-xs px-2 py-0.5 rounded bg-bmpm-800 text-blue-400">BMPM-101</span>
+              </div>
+              <p id="perso-cis-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-semibold mr-1">Statut :</span>
+            <button onclick="setMyDutyStatus('En garde')" id="duty-btn-garde" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">
+              🟢 En garde
+            </button>
+            <button onclick="setMyDutyStatus('Astreinte')" id="duty-btn-astreinte" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">
+              🟡 Astreinte
+            </button>
+            <button onclick="setMyDutyStatus('Repos')" id="duty-btn-repos" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">
+              ⚪ Repos
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Feuille de Garde Journalière Interactive -->
+          <div class="xl:col-span-8 bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-bmpm-800 pb-4 mb-5">
+              <div>
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                  <span>📋</span> Feuille de Garde Journalière
+                </h3>
+                <p id="garde-armement-summary" class="text-xs text-emerald-400 font-mono mt-0.5">Effectifs armés : 0 marin-pompier</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="garde-shift-select" onchange="renderFeuilleDeGarde()" class="px-3 py-1.5 rounded-xl bg-bmpm-950 border border-bmpm-700 text-amber-400 text-xs font-bold">
+                  <option value="Garde 24h (07h30 - 07h30)">Garde 24h (07h30 - 07h30)</option>
+                  <option value="Garde Jour (07h30 - 19h30)">Garde Jour (07h30 - 19h30)</option>
+                  <option value="Garde Nuit (19h30 - 07h30)">Garde Nuit (19h30 - 07h30)</option>
+                </select>
+                <select id="garde-cis-select" onchange="renderFeuilleDeGarde()" class="px-3 py-1.5 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs font-bold"></select>
+                <button onclick="openPrintableFeuilleDeGarde()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+                  🖨️ Exporter Garde
+                </button>
+              </div>
+            </div>
+
+            <div id="feuille-de-garde-container" class="space-y-4"></div>
+          </div>
+
+          <!-- Terminal Embarqué MDT & Effectifs CIS -->
+          <div class="xl:col-span-4 space-y-6">
+            <div class="bg-bmpm-900 border border-bmpm-700 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                  <span>📟</span> Ordre de Départ Actif
+                </h3>
+                <button onclick="playFirefighterBipSound()" class="text-xs px-2.5 py-1 rounded-lg bg-bmpm-800 hover:bg-bmpm-700 text-blue-400 font-semibold">
+                  🔔 Test Bip
+                </button>
+              </div>
+              <div id="perso-current-mission-box"></div>
+            </div>
+
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5">
+              <h3 class="text-base font-extrabold text-white mb-3 flex items-center gap-2">
+                <span>👥</span> Personnel Affecté au CIS
+              </h3>
+              <div id="garde-roster-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- WORKSPACE 3 : FICHE BILAN SECOURISTE COMPLÈTE (SUAP)              -->
+      <!-- ================================================================= -->
+      <section id="workspace-bilan" class="hidden space-y-6">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <div class="xl:col-span-8 bg-bmpm-900 border border-bmpm-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-bmpm-800 pb-4 mb-6">
+              <div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">SUAP • FICHE BILAN RÉGLEMENTAIRE BMPM</span>
+                <h2 class="text-xl font-extrabold text-white mt-1">Fiche Bilan Secours à Victime</h2>
+              </div>
+              <button type="button" onclick="resetBilanForm()" class="px-3 py-1.5 rounded-xl bg-bmpm-800 hover:bg-bmpm-700 text-slate-300 text-xs font-semibold">
+                🔄 Nouveau formulaire
+              </button>
+            </div>
+
+            <form onsubmit="saveFicheBilan(event)" class="space-y-5">
+              <!-- 1. Identification Victime -->
+              <div class="bg-bmpm-950/70 border border-bmpm-800 rounded-xl p-4 space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-400">1. Identification Intervention & Victime</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">N° Intervention CODIS</label>
+                    <select id="bilan-inter-id" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Engin Secouriste</label>
+                    <select id="bilan-engin" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs font-bold"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Date & Heure Bilan</label>
+                    <input id="bilan-datetime" type="text" readonly class="w-full px-3 py-2 rounded-xl bg-bmpm-900/60 border border-bmpm-800 text-slate-300 text-xs font-mono" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Nom *</label>
+                    <input id="bilan-nom" type="text" required placeholder="DUPONT" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs uppercase" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Prénom *</label>
+                    <input id="bilan-prenom" type="text" required placeholder="Jean" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Date de naissance</label>
+                    <input id="bilan-dob" type="date" class="w-full px-2.5 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Âge (ans) *</label>
+                    <input id="bilan-age" type="number" min="0" max="125" required placeholder="45" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Sexe</label>
+                    <select id="bilan-sexe" class="w-full px-2.5 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                      <option value="M">Masculin (M)</option>
+                      <option value="F">Féminin (F)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Adresse personnelle de la victime</label>
+                  <input id="bilan-victime-adresse" type="text" placeholder="Ex: 14 Rue Paradis, 13001 Marseille" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs" />
+                </div>
+              </div>
+
+              <!-- 2. Bilan Circonstanciel & Primaire -->
+              <div class="bg-bmpm-950/70 border border-bmpm-800 rounded-xl p-4 space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">2. Bilan Circonstanciel & Primaire (Détresses Vitales)</h3>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1">Circonstances, Mécanisme & Plainte principale *</label>
+                  <input id="bilan-circonstances" type="text" required placeholder="Ex: Chute de sa hauteur, douleur thoracique constrictive, AVP..."
+                    class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs sm:text-sm" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Conscience / Voies Aériennes</label>
+                    <select id="bilan-va" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                      <option value="Consciente — Voies aériennes libres">Consciente — VA libres</option>
+                      <option value="Somnolente — VA libres">Somnolente — VA libres</option>
+                      <option value="Inconsciente — VA encombrées">Inconsciente — VA encombrées</option>
+                      <option value="Inconsciente — VA obstruées">Inconsciente — VA obstruées</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Ventilation (Respiration)</label>
+                    <select id="bilan-ventilation" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                      <option value="Efficace et régulière">Efficace et régulière</option>
+                      <option value="Polypnée / Dyspnée">Polypnée / Dyspnée</option>
+                      <option value="Bradypnée / Superficielle">Bradypnée / Superficielle</option>
+                      <option value="Arrêt respiratoire">Arrêt respiratoire</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Circulation (Hémodynamique)</label>
+                    <select id="bilan-circulation" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                      <option value="Pouls radial perçu, régulier">Pouls radial perçu, régulier</option>
+                      <option value="Tachycardie / Pouls filant">Tachycardie / Pouls filant</option>
+                      <option value="Hémorragie externe contrôlée">Hémorragie externe contrôlée</option>
+                      <option value="Arrêt circulatoire (ACR)">Arrêt circulatoire (ACR)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Score de Glasgow Interactif -->
+                <div class="p-3.5 rounded-xl bg-bmpm-900 border border-bmpm-700">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-white">Score de Glasgow (Calcul automatique /15)</span>
+                    <span id="glasgow-total-badge" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono text-xs font-extrabold">
+                      GCS : 15 / 15
+                    </span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label class="block text-[11px] text-slate-400 mb-1">Ouverture des yeux (Y /4)</label>
+                      <select id="gcs-eyes" onchange="updateGlasgowScore()" class="w-full px-2.5 py-1.5 rounded-lg bg-bmpm-950 border border-bmpm-700 text-white text-xs">
+                        <option value="4" selected>4 - Spontanée</option>
+                        <option value="3">3 - À la demande</option>
+                        <option value="2">2 - À la douleur</option>
+                        <option value="1">1 - Aucune</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-slate-400 mb-1">Réponse verbale (V /5)</label>
+                      <select id="gcs-verbal" onchange="updateGlasgowScore()" class="w-full px-2.5 py-1.5 rounded-lg bg-bmpm-950 border border-bmpm-700 text-white text-xs">
+                        <option value="5" selected>5 - Orientée</option>
+                        <option value="4">4 - Confuse</option>
+                        <option value="3">3 - Inappropriée</option>
+                        <option value="2">2 - Incompréhensible</option>
+                        <option value="1">1 - Aucune</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-slate-400 mb-1">Réponse motrice (M /6)</label>
+                      <select id="gcs-motor" onchange="updateGlasgowScore()" class="w-full px-2.5 py-1.5 rounded-lg bg-bmpm-950 border border-bmpm-700 text-white text-xs">
+                        <option value="6" selected>6 - Obéit aux ordres</option>
+                        <option value="5">5 - Orientée douleur</option>
+                        <option value="4">4 - Évitement</option>
+                        <option value="3">3 - Flexion stéréotypée</option>
+                        <option value="2">2 - Extension stéréotypée</option>
+                        <option value="1">1 - Aucune</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Bilan Secondaire : Constantes Vitales & Schéma Lésionnel -->
+              <div class="bg-bmpm-950/70 border border-bmpm-800 rounded-xl p-4 space-y-4">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">3. Bilan Secondaire — Constantes Vitales & Localisation des Lésions</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">FR (/min)</label>
+                    <input id="bilan-fr" type="number" value="16" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">SpO2 (%)</label>
+                    <input id="bilan-spo2" type="number" value="98" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">FC (bpm)</label>
+                    <input id="bilan-fc" type="number" value="78" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">TA (Sys/Dia mmHg)</label>
+                    <input id="bilan-ta" type="text" value="125/75" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Température (°C)</label>
+                    <input id="bilan-temp" type="text" value="37.1" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Glycémie (g/L)</label>
+                    <input id="bilan-glycemie" type="text" value="1.05" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Douleur EVA (/10)</label>
+                    <input id="bilan-eva" type="number" min="0" max="10" value="2" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Pupilles</label>
+                    <select id="bilan-pupilles" class="w-full px-2.5 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                      <option value="Symétriques et réactives">Symétriques & réactives</option>
+                      <option value="Myosis bilatéral">Myosis bilatéral</option>
+                      <option value="Mydriase bilatérale">Mydriase bilatérale</option>
+                      <option value="Anisocorie">Anisocorie</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Schéma Lésionnel / Zones Anatomiques -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-2">Schéma Lésionnel (Cochez les zones atteintes)</label>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Tête / Crâne / Face" class="accent-red-500">
+                      <span>Tête / Face</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Rachis cervical / Cou" class="accent-red-500">
+                      <span>Rachis / Cou</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Thorax" class="accent-red-500">
+                      <span>Thorax</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Abdomen / Bassin" class="accent-red-500">
+                      <span>Abdomen / Bassin</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Membre Supérieur Droit" class="accent-red-500">
+                      <span>Membre Sup. Droit</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Membre Supérieur Gauche" class="accent-red-500">
+                      <span>Membre Sup. Gauche</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Membre Inférieur Droit" class="accent-red-500">
+                      <span>Membre Inf. Droit</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                      <input type="checkbox" name="bilan-lesion" value="Membre Inférieur Gauche" class="accent-red-500">
+                      <span>Membre Inf. Gauche</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. Gestes, Régulation SAMU 13 & Signatures -->
+              <div class="bg-bmpm-950/70 border border-bmpm-800 rounded-xl p-4 space-y-4">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-red-400">4. Gestes de Secours, Régulation SAMU 13 & Signatures</h3>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Oxygénothérapie MHC (15 L/min)" class="accent-blue-500">
+                    <span>O2 MHC 15 L/min</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Position Latérale de Sécurité (PLS)" class="accent-blue-500">
+                    <span>Mise en PLS</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Collier cervical + MID" class="accent-blue-500">
+                    <span>Immobilisation / MID</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Pansement compressif" class="accent-blue-500">
+                    <span>Pans. compressif</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Garrot tourniquet posé" class="accent-blue-500">
+                    <span>Garrot tourniquet</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Massage cardiaque (MCE) + DSA" class="accent-blue-500">
+                    <span>MCE + DSA</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Aspiration mucosités" class="accent-blue-500">
+                    <span>Aspiration VA</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg bg-bmpm-900 border border-bmpm-800 cursor-pointer">
+                    <input type="checkbox" name="bilan-geste" value="Mise au repos / Couverture survie" class="accent-blue-500">
+                    <span>Couverture survie</span>
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Décision Régulation SAMU 13</label>
+                    <select id="bilan-devenir" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs sm:text-sm">
+                      <option value="Transport vers Hôpital de la Timone (AP-HM)">Transport vers Hôpital de la Timone</option>
+                      <option value="Transport vers Hôpital Nord (AP-HM)">Transport vers Hôpital Nord</option>
+                      <option value="Transport vers Hôpital Laveran (HIA)">Transport vers Hôpital Laveran</option>
+                      <option value="Transport vers Hôpital de la Conception">Transport vers Hôpital de la Conception</option>
+                      <option value="Transport vers Hôpital Sainte-Marguerite">Transport vers Hôpital Sainte-Marguerite</option>
+                      <option value="Laissée sur place après avis SAMU 13">Laissée sur place après avis SAMU 13</option>
+                      <option value="Refus de transport signé">Refus de transport signé</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Médecin Régulateur SAMU 13</label>
+                    <input id="bilan-samu" type="text" placeholder="Ex: Dr. Valette (CRRA 13)" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs sm:text-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Signature Chef d'Agrès BMPM *</label>
+                    <input id="bilan-sig-ca" type="text" required placeholder="Grade & Nom Chef d'Agrès" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-400 mb-1">Signature Médecin / Infirmier Accueil (IOA)</label>
+                    <input id="bilan-sig-hopital" type="text" placeholder="Nom / Cachet Service Urgences" class="w-full px-3 py-2 rounded-xl bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono" />
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm tracking-wide shadow-lg shadow-blue-950/60 transition">
+                💾 ENREGISTRER & TRANSMETTRE LA FICHE BILAN AU CODIS
+              </button>
+            </form>
+          </div>
+
+          <!-- Archive des Fiches Bilans -->
+          <div class="xl:col-span-4 bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5 flex flex-col">
+            <h3 class="text-base font-extrabold text-white mb-1 flex items-center gap-2">
+              <span>🗂️</span> Fiches Bilans Archivées
+            </h3>
+            <p class="text-xs text-slate-400 mb-4">Consultez et imprimez en PDF chaque fiche bilan SUAP.</p>
+            <div id="bilan-archive-list" class="space-y-3 flex-1 overflow-y-auto max-h-[820px]"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- WORKSPACE 4 : ÉTAT-MAJOR / ADMIN & HIÉRARCHIE DES 20 GRADES BMPM  -->
+      <!-- ================================================================= -->
+      <section id="workspace-admin" class="hidden space-y-6">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+          <!-- Colonne Gauche : Gestion Effectifs + Référentiel des 20 Grades BMPM -->
+          <div class="xl:col-span-8 space-y-6">
+            <!-- Gestion des Effectifs -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bmpm-800 pb-4 mb-5">
+                <div>
+                  <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <span>🎖️</span> Gestion des Effectifs du Bataillon (BMPM)
+                  </h2>
+                  <p class="text-xs text-slate-400">Recrutement, promotion/rétrogradation sur les 20 grades officiels BMPM et spécialités.</p>
+                </div>
+                <span id="admin-count-personnel" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400"></span>
+              </div>
+
+              <!-- Formulaire Recrutement Marin-Pompier -->
+              <form onsubmit="adminAddPersonnel(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-bmpm-950/80 p-4 rounded-xl border border-bmpm-800 mb-5">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Grade BMPM (Du plus haut au plus petit)</label>
+                  <select id="admin-p-grade" class="w-full px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                    <!-- Rempli dynamiquement avec les 20 grades BMPM -->
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Nom & Prénom *</label>
+                  <input id="admin-p-name" type="text" required placeholder="Ex: Moreau Thomas" class="w-full px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Matricule *</label>
+                  <input id="admin-p-matricule" type="text" required placeholder="Ex: BMPM-110" class="w-full px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs uppercase" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">CIS d'affectation</label>
+                  <select id="admin-p-cis" class="w-full px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Spécialité Opérationnelle</label>
+                  <select id="admin-p-spec" class="w-full px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                    <option value="INC / SUAP">INC / SUAP (Tronc commun)</option>
+                    <option value="SUAP / Secourisme">SUAP / Secourisme</option>
+                    <option value="GRIMP">GRIMP (Milieu Périlleux)</option>
+                    <option value="PLONGÉE">PLONGÉE (Intervention Subaquatique)</option>
+                    <option value="RAD / NRBC">RAD / NRBC (Risques Technologiques)</option>
+                    <option value="Cynotechnie">Cynotechnie (Sauvetage Déblaiement)</option>
+                    <option value="Feux de Forêt">Feux de Forêt (FDF)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Portail & Code d'accès</label>
+                  <div class="flex gap-1.5">
+                    <select id="admin-p-role" class="flex-1 px-2 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                      <option value="personnel">Personnel</option>
+                      <option value="codis">CTA-CODIS</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    <input id="admin-p-password" type="text" required value="1234" class="w-16 px-2 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white font-mono text-xs" />
+                  </div>
+                </div>
+                <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition">
+                    + Incorporer le Marin-Pompier
+                  </button>
+                </div>
+              </form>
+
+              <!-- Tableau des effectifs avec promotion/rétrogradation instantanée -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-bmpm-800 text-slate-400 uppercase font-mono text-[11px]">
+                      <th class="py-2.5 px-2">Galon & Grade BMPM</th>
+                      <th class="py-2.5 px-2">Identité & Matricule</th>
+                      <th class="py-2.5 px-2">CIS & Spécialité</th>
+                      <th class="py-2.5 px-2 text-center">Avancement</th>
+                      <th class="py-2.5 px-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-personnel-table" class="divide-y divide-bmpm-800/60"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Annuaire Hiérarchique Officiel des 20 Grades BMPM -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5 sm:p-6">
+              <div class="mb-4">
+                <h3 class="text-base font-extrabold text-white">📜 Échelle Hiérarchique Officielle du Bataillon de Marins-Pompiers de Marseille (Du plus haut au plus petit)</h3>
+                <p class="text-xs text-slate-400">Les 20 grades réglementaires du BMPM avec galons et abréviations officielles.</p>
+              </div>
+              <div id="admin-ranks-directory" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Colonne Droite : CIS, Parc Engins & Paramètres Système -->
+          <div class="xl:col-span-4 space-y-6">
+            <!-- Gestion CIS -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5">
+              <h3 class="text-base font-extrabold text-white mb-3 flex items-center gap-2">
+                <span>🏢</span> Centres d'Incendie et de Secours (CIS)
+              </h3>
+              <form onsubmit="adminAddCis(event)" class="flex gap-2 mb-4">
+                <input id="admin-cis-name" type="text" required placeholder="Ex: CIS Louvain" class="flex-1 px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs" />
+                <input id="admin-cis-sector" type="text" required placeholder="Arrondissement" class="w-28 px-3 py-2 rounded-xl bg-bmpm-950 border border-bmpm-700 text-white text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">
+                  + CIS
+                </button>
+              </form>
+              <div id="admin-cis-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+            </div>
+
+            <!-- Gestion Parc Engins -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5">
+              <h3 class="text-base font-extrabold text-white mb-3 flex items-center gap-2">
+                <span>🚒</span> Parc Engins & Agrès BMPM
+              </h3>
+              <form onsubmit="adminAddEngin(event)" class="space-y-2 mb-4 bg-bmpm-950/70 p-3 rounded-xl border border-bmpm-800">
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="admin-e-name" type="text" required placeholder="Indicatif (ex: VSAV 4)" class="px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono" />
+                  <select id="admin-e-type" class="px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs">
+                    <option value="VSAV">VSAV</option>
+                    <option value="FPT">FPT</option>
+                    <option value="FPTL">FPTL</option>
+                    <option value="EPA">EPA</option>
+                    <option value="CCF">CCF</option>
+                    <option value="VSR">VSR</option>
+                    <option value="VID">VID</option>
+                    <option value="VPL">VPL</option>
+                    <option value="VPC">VPC</option>
+                    <option value="VLU">VLU</option>
+                    <option value="BRS">BRS</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="admin-e-plate" type="text" required placeholder="Immat (ex: BMPM-042-13)" class="px-2.5 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs font-mono uppercase" />
+                  <div class="flex gap-1.5">
+                    <select id="admin-e-cis" class="flex-1 px-2 py-2 rounded-lg bg-bmpm-900 border border-bmpm-700 text-white text-xs"></select>
+                    <button type="submit" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
+                      +
+                    </button>
+                  </div>
+                </div>
+              </form>
+              <div id="admin-engins-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            </div>
+
+            <!-- Paramètres & Réinitialisation -->
+            <div class="bg-bmpm-900 border border-bmpm-800 rounded-2xl p-5 space-y-3">
+              <h3 class="text-sm font-extrabold text-white">⚙️ Administration Système</h3>
+              <p class="text-xs text-slate-400">Sauvegardez une copie locale du fichier autonome ou réinitialisez les données de démonstration.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="downloadStandaloneHtml()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold">
+                  ⬇️ Télécharger index.html
+                </button>
+                <button onclick="resetDemoData()" class="py-2 px-3 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/40 text-xs font-bold">
+                  🗑️ Réinitialiser démo
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE APPLICATIVE, GRADES OFFICIELS BMPM, BIP AUDIO & SYNC          -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'bmpm_cad_mdt_drania_v2';
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('bmpm_cad_sync_v2') : null;
+
+    // ÉCHELLE OFFICIELLE COMPLÈTE DES 20 GRADES DU BATAILLON DE MARINS-POMPIERS DE MARSEILLE
+    // Classée strictement du plus haut (1) au plus petit (20)
+    const BMPM_RANKS = [
+      { order: 1,  code: 'VA',  title: 'Vice-amiral',                       category: 'Officiers Généraux',          stripes: ['gold-wide', 'gold', 'gold'] },
+      { order: 2,  code: 'CA',  title: 'Contre-amiral',                     category: 'Officiers Généraux',          stripes: ['gold-wide', 'gold'] },
+      { order: 3,  code: 'CV',  title: 'Capitaine de vaisseau',             category: 'Officiers Supérieurs',        stripes: ['gold', 'gold', 'gold', 'gold', 'gold'] },
+      { order: 4,  code: 'CF',  title: 'Capitaine de frégate',              category: 'Officiers Supérieurs',        stripes: ['gold', 'silver', 'gold', 'silver', 'gold'] },
+      { order: 5,  code: 'CC',  title: 'Capitaine de corvette',             category: 'Officiers Supérieurs',        stripes: ['gold', 'gold', 'gold', 'gold'] },
+      { order: 6,  code: 'LV',  title: 'Lieutenant de vaisseau',            category: 'Officiers Subalternes',       stripes: ['gold', 'gold', 'gold'] },
+      { order: 7,  code: 'EV1', title: 'Enseigne de vaisseau de 1ère classe', category: 'Officiers Subalternes',     stripes: ['gold', 'gold'] },
+      { order: 8,  code: 'EV2', title: 'Enseigne de vaisseau de 2ème classe', category: 'Officiers Subalternes',     stripes: ['gold'] },
+      { order: 9,  code: 'ASP', title: 'Aspirant',                          category: 'Officiers Subalternes',       stripes: ['gold-broken'] },
+      { order: 10, code: 'MAJ', title: 'Major',                             category: 'Officiers Mariniers Supérieurs', stripes: ['gold', 'gold-thin', 'gold'] },
+      { order: 11, code: 'MP',  title: 'Maître principal',                  category: 'Officiers Mariniers Supérieurs', stripes: ['gold', 'gold', 'gold'] },
+      { order: 12, code: 'PM',  title: 'Premier maître',                    category: 'Officiers Mariniers Supérieurs', stripes: ['gold', 'gold'] },
+      { order: 13, code: 'MT',  title: 'Maître',                            category: 'Officiers Mariniers Subalternes', stripes: ['gold'] },
+      { order: 14, code: 'SM',  title: 'Second maître',                     category: 'Officiers Mariniers Subalternes', stripes: ['gold-chevron', 'gold-chevron'] },
+      { order: 15, code: 'SMM', title: 'Second maître maistrancier',        category: 'Officiers Mariniers Subalternes', stripes: ['gold-chevron', 'red-chevron'] },
+      { order: 16, code: 'QM1', title: 'Quartier-maître de 1ère classe',    category: 'Équipage (Marins-Pompiers)',  stripes: ['gold-chevron', 'red-chevron', 'red-chevron'] },
+      { order: 17, code: 'QM2', title: 'Quartier-maître de 2ème classe',    category: 'Équipage (Marins-Pompiers)',  stripes: ['red-chevron', 'red-chevron'] },
+      { order: 18, code: 'MP1', title: 'Marin-pompier de 1ère classe',      category: 'Équipage (Marins-Pompiers)',  stripes: ['red-chevron'] },
+      { order: 19, code: 'MP2', title: 'Marin-pompier de 2ème classe',      category: 'Équipage (Marins-Pompiers)',  stripes: ['blue-anchor'] },
+      { order: 20, code: 'EMP', title: 'Élève marin-pompier',               category: 'Équipage (Marins-Pompiers)',  stripes: ['white-pip'] }
+    ];
+
+    function getRankObj(code) {
+      return BMPM_RANKS.find(r => r.code === code) || BMPM_RANKS[18];
+    }
+
+    // Générateur de galon visuel fidèle au BMPM
+    function renderGalonBadge(rankCode, compact = false) {
+      const r = getRankObj(rankCode);
+      const barsHtml = r.stripes.map(type => {
+        if (type === 'gold-wide') return `<span class="block w-full h-1.5 bg-amber-400 rounded-xs"></span>`;
+        if (type === 'gold') return `<span class="block w-full h-[2.5px] bg-amber-400 rounded-xs"></span>`;
+        if (type === 'gold-thin') return `<span class="block w-full h-[1.5px] bg-amber-300 opacity-80"></span>`;
+        if (type === 'silver') return `<span class="block w-full h-[2.5px] bg-slate-200 rounded-xs"></span>`;
+        if (type === 'gold-broken') return `<span class="block w-full h-[2.5px] border-b-2 border-dashed border-amber-400"></span>`;
+        if (type === 'gold-chevron') return `<span class="block w-full h-[2.5px] bg-amber-400"></span>`;
+        if (type === 'red-chevron') return `<span class="block w-full h-[2.5px] bg-red-500"></span>`;
+        if (type === 'blue-anchor') return `<span class="block w-2 h-2 rounded-full bg-red-500 mx-auto"></span>`;
+        return `<span class="block w-1.5 h-1.5 rounded-full bg-slate-400 mx-auto"></span>`;
+      }).join('');
+
+      if (compact) {
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-950 border border-slate-700 font-mono text-[11px] font-bold text-amber-300" title="${r.title} (${r.category})">
+            <span class="w-4 flex flex-col justify-center gap-[1.5px]">${barsHtml}</span>
+            <span>[${r.code}]</span>
+          </span>
+        `;
+      }
+
+      return `
+        <div class="w-12 h-12 rounded-xl bg-slate-950 border border-amber-500/40 flex flex-col items-center justify-center p-1.5 shadow-inner" title="${r.title}">
+          <div class="w-8 flex flex-col justify-center gap-[2px] mb-1">${barsHtml}</div>
+          <span class="font-mono text-[10px] font-extrabold text-amber-400 leading-none">${r.code}</span>
+        </div>
+      `;
+    }
+
+    // DONNÉES INITIALES RÉALISTES DU BMPM
+    const DEFAULT_STATE = {
+      cisList: [
+        { id: 'cis-canebiere', name: 'CIS Canebière', sector: '13001 • Centre-Ville' },
+        { id: 'cis-plombieres', name: 'CIS Plombières', sector: '13014 • État-Major / Nord' },
+        { id: 'cis-louvain', name: 'CIS Louvain', sector: '13008 • Sud / Prado' },
+        { id: 'cis-endoume', name: 'CIS Endoume', sector: '13007 • Littoral / Corniche' },
+        { id: 'cis-bigue', name: 'CIS La Bigue', sector: '13002 • Port Autonome' },
+        { id: 'cis-saint-pierre', name: 'CIS Saint-Pierre', sector: '13005 • Est / Timone' },
+        { id: 'cis-luminy', name: 'CIS Luminy', sector: '13009 • Massif Calanques' },
+        { id: 'cis-pointe-rouge', name: 'CIS Pointe-Rouge', sector: '13008 • Base Nautique' },
+        { id: 'cis-saumaty', name: 'CIS Saumaty', sector: '13016 • L\'Estaque' },
+        { id: 'cis-chateau-gombert', name: 'CIS Château-Gombert', sector: '13013 • Technopôle' },
+        { id: 'cis-malpasse', name: 'CIS Malpassé', sector: '13013 • Nord-Est' }
+      ],
+      personnel: [
+        { id: 'p-1', matricule: 'ADMIN-01', password: '1234', rankCode: 'VA', name: 'Valéry Jean-Baptiste', cisId: 'cis-plombieres', spec: 'Commandement BMPM', role: 'admin', dutyStatus: 'En garde' },
+        { id: 'p-2', matricule: 'BMPM-002', password: '1234', rankCode: 'CV', name: 'Delacroix Henri', cisId: 'cis-plombieres', spec: 'Chef Groupement Ops', role: 'admin', dutyStatus: 'En garde' },
+        { id: 'p-3', matricule: 'CODIS-01', password: '1234', rankCode: 'MAJ', name: 'Rossi Marc', cisId: 'cis-plombieres', spec: 'Chef de Salle CODIS', role: 'codis', dutyStatus: 'En garde' },
+        { id: 'p-4', matricule: 'BMPM-101', password: '1234', rankCode: 'PM', name: 'Casanova Lucas', cisId: 'cis-canebiere', spec: 'INC / SUAP', role: 'personnel', dutyStatus: 'En garde' },
+        { id: 'p-5', matricule: 'BMPM-102', password: '1234', rankCode: 'SM', name: 'Fabre Camille', cisId: 'cis-canebiere', spec: 'SUAP / Secourisme', role: 'personnel', dutyStatus: 'En garde' },
+        { id: 'p-6', matricule: 'BMPM-103', password: '1234', rankCode: 'QM1', name: 'Diallo Karim', cisId: 'cis-canebiere', spec: 'INC / Conducteur', role: 'personnel', dutyStatus: 'En garde' },
+        { id: 'p-7', matricule: 'BMPM-104', password: '1234', rankCode: 'MP1', name: 'Santini Julien', cisId: 'cis-canebiere', spec: 'SUAP / Secourisme', role: 'personnel', dutyStatus: 'En garde' },
+        { id: 'p-8', matricule: 'BMPM-105', password: '1234', rankCode: 'EMP', name: 'Bianchi Chloé', cisId: 'cis-endoume', spec: 'Formation Initiale', role: 'personnel', dutyStatus: 'Astreinte' }
+      ],
+      engins: [
+        { id: 'e-1', name: 'VSAV 1', type: 'VSAV', plate: 'BMPM-101-13', cisId: 'cis-canebiere', status: 'Disponible', crew: { chef: 'p-4', conducteur: 'p-6', equipier1: 'p-5', equipier2: 'p-7' } },
+        { id: 'e-2', name: 'FPT 1', type: 'FPT', plate: 'BMPM-201-13', cisId: 'cis-canebiere', status: 'Disponible', crew: { chef: '', conducteur: '', equipier1: '', equipier2: '' } },
+        { id: 'e-3', name: 'EPA 1', type: 'EPA', plate: 'BMPM-301-13', cisId: 'cis-canebiere', status: 'Disponible', crew: { chef: '', conducteur: '', equipier1: '', equipier2: '' } },
+        { id: 'e-4', name: 'VSAV 2', type: 'VSAV', plate: 'BMPM-102-13', cisId: 'cis-plombieres', status: 'Sur les lieux', crew: { chef: 'p-3', conducteur: '', equipier1: '', equipier2: '' } },
+        { id: 'e-5', name: 'VSR 1', type: 'VSR', plate: 'BMPM-401-13', cisId: 'cis-louvain', status: 'Disponible', crew: { chef: '', conducteur: '', equipier1: '', equipier2: '' } },
+        { id: 'e-6', name: 'CCF 1', type: 'CCF', plate: 'BMPM-501-13', cisId: 'cis-luminy', status: 'Disponible', crew: { chef: '', conducteur: '', equipier1: '', equipier2: '' } },
+        { id: 'e-7', name: 'BRS 1', type: 'BRS', plate: 'BMPM-601-13', cisId: 'cis-pointe-rouge', status: 'Disponible', crew: { chef: 'p-8', conducteur: '', equipier1: '', equipier2: '' } },
+        { id: 'e-8', name: 'VPL 1', type: 'VPL', plate: 'BMPM-701-13', cisId: 'cis-bigue', status: 'Disponible', crew: { chef: '', conducteur: '', equipier1: '', equipier2: '' } }
+      ],
+      interventions: [
+        {
+          id: 'INTER-204',
+          motif: 'SUAP — Malaise / Douleur thoracique',
+          urgence: 'U1 — Départ Immédiat (UA)',
+          arrondissement: '13014',
+          adresse: '112 Boulevard National (Angle Rue Loubon)',
+          requerant: 'Mme Benali',
+          tel: '06 44 21 89 10',
+          victimesNb: 1,
+          enginsIds: ['e-4'],
+          observations: 'Homme de 64 ans présentant une douleur thoracique intense au 2ème étage sans ascenseur.',
+          heure: '15:48:12',
+          radioStatus: 'Sur les lieux',
+          status: 'Active',
+          acknowledged: true
+        }
+      ],
+      mainCourante: [
+        { time: '15:48:12', author: 'CODIS-01', text: 'Ouverture ticket #INTER-204 — Départ VSAV 2 sur 112 Bd National (13014).' },
+        { time: '15:54:05', author: 'VSAV 2', text: 'Message radio : Présent sur les lieux, prise en charge victime en cours.' }
+      ],
+      bilans: [
+        {
+          id: 'BIL-801',
+          interId: 'INTER-203',
+          enginName: 'VSAV 1',
+          datetime: '02/12/2026 14:42',
+          nom: 'GARCIA',
+          prenom: 'Antoine',
+          dob: '1997-05-14',
+          age: '29',
+          sexe: 'M',
+          victimeAdresse: '22 Rue Saint-Ferréol, 13001 Marseille',
+          circonstances: 'Glissade scooter à 35 km/h sur chaussée humide. Casqué, pas de perte de connaissance.',
+          va: 'Consciente — Voies aériennes libres',
+          ventilation: 'Efficace et régulière',
+          circulation: 'Pouls radial perçu, régulier',
+          gcs: { eyes: 4, verbal: 5, motor: 6, total: 15 },
+          fr: '18',
+          spo2: '99',
+          fc: '88',
+          ta: '132/80',
+          temp: '36.9',
+          glycemie: '1.10',
+          eva: '5',
+          pupilles: 'Symétriques et réactives',
+          lesions: ['Membre Inférieur Gauche'],
+          gestes: ['Collier cervical + MID', 'Pansement compressif'],
+          devenir: 'Transport vers Hôpital de la Timone',
+          samu: 'Dr. Lefèvre (CRRA 13) — Accueil SAUV Timone',
+          sigCa: 'PM Casanova Lucas',
+          sigHopital: 'IDE Urgences Timone'
+        }
+      ],
+      lastAlertTriggered: null
+    };
+
+    let appState = loadState();
+    let currentUser = null;
+    let currentBipIntervention = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      saveStateToStorage(DEFAULT_STATE);
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveStateToStorage(stateObj = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+      } catch (e) {}
+    }
+
+    function broadcastState(eventType = 'STATE_UPDATED', payload = null) {
+      saveStateToStorage(appState);
+      if (syncChannel) {
+        syncChannel.postMessage({ type: eventType, payload, timestamp: Date.now() });
+      }
+    }
+
+    if (syncChannel) {
+      syncChannel.onmessage = (event) => {
+        const { type, payload } = event.data;
+        appState = loadState();
+        refreshAllUI();
+        if (type === 'NEW_BIP_ALERT' && payload) {
+          handleIncomingBipAlert(payload);
+        }
+      };
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        const newState = JSON.parse(e.newValue);
+        const oldAlertId = appState.lastAlertTriggered?.triggerId;
+        const newAlert = newState.lastAlertTriggered;
+        appState = newState;
+        refreshAllUI();
+        if (newAlert && newAlert.triggerId !== oldAlertId) {
+          handleIncomingBipAlert(newAlert.intervention);
+        }
+      }
+    });
+
+    // =========================================================================
+    // TÉLÉCHARGEMENT DIRECT DU FICHIER AUTONOME index.html
+    // =========================================================================
+    function downloadStandaloneHtml() {
+      try {
+        const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Fichier autonome index.html téléchargé !', 'success');
+      } catch (e) {
+        showToast('Impossible de déclencher le téléchargement.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // SYNTHÈSE AUDIO DU BIP POMPIER (WEB AUDIO API) & ANNONCE VOCALE
+    // =========================================================================
+    function playFirefighterBipSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = [
+          { freq: 1046.5, start: 0.00, dur: 0.14 },
+          { freq: 1318.5, start: 0.16, dur: 0.14 },
+          { freq: 1568.0, start: 0.32, dur: 0.22 },
+          { freq: 1046.5, start: 0.62, dur: 0.14 },
+          { freq: 1318.5, start: 0.78, dur: 0.14 },
+          { freq: 1568.0, start: 0.94, dur: 0.28 },
+          { freq: 587.33, start: 1.32, dur: 0.35 },
+          { freq: 440.00, start: 1.68, dur: 0.42 }
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + n.start);
+          osc.stop(ctx.currentTime + n.start + n.dur + 0.02);
+        });
+      } catch (err) {}
+    }
+
+    function speakAlertFrench(intervention) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const enginsNames = intervention.enginsIds
+          .map(id => appState.engins.find(e => e.id === id)?.name || id)
+          .join(', ');
+        const text = `Alerte départ. ${intervention.urgence}. ${intervention.motif}. Adresse : ${intervention.adresse}, Marseille ${intervention.arrondissement || ''}. Engins engagés : ${enginsNames}.`;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'fr-FR';
+        utterance.rate = 1.05;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {}
+    }
+
+    function handleIncomingBipAlert(intervention) {
+      if (!intervention) return;
+      currentBipIntervention = intervention;
+      playFirefighterBipSound();
+      setTimeout(() => speakAlertFrench(intervention), 900);
+
+      document.getElementById('bip-ticket-id').textContent = `#${intervention.id}`;
+      document.getElementById('bip-urgence-badge').textContent = intervention.urgence;
+      document.getElementById('bip-motif').textContent = intervention.motif;
+      document.getElementById('bip-heure').textContent = intervention.heure;
+      document.getElementById('bip-adresse').textContent = `${intervention.adresse} (${intervention.arrondissement || 'Marseille'})`;
+      document.getElementById('bip-cis').textContent = `Requérant : ${intervention.requerant || 'Appel 18/112'} • Victimes est. : ${intervention.victimesNb || 1}`;
+      document.getElementById('bip-observations').textContent = intervention.observations || 'Aucune consigne particulière.';
+
+      const enginsContainer = document.getElementById('bip-engins');
+      enginsContainer.innerHTML = intervention.enginsIds.map(id => {
+        const eng = appState.engins.find(e => e.id === id);
+        return `<span class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-mono font-extrabold text-sm">🚒 ${eng ? eng.name : id}</span>`;
+      }).join('');
+
+      const modal = document.getElementById('bip-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function rejouerVocalBip() {
+      playFirefighterBipSound();
+      if (currentBipIntervention) {
+        setTimeout(() => speakAlertFrench(currentBipIntervention), 700);
+      }
+    }
+
+    function acquitterDepartBip() {
+      const modal = document.getElementById('bip-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      if (currentBipIntervention) {
+        const inter = appState.interventions.find(i => i.id === currentBipIntervention.id);
+        if (inter) {
+          inter.acknowledged = true;
+          inter.radioStatus = 'Départ (En route)';
+          inter.enginsIds.forEach(eid => {
+            const eng = appState.engins.find(e => e.id === eid);
+            if (eng) eng.status = 'En intervention';
+          });
+          logMainCourante('PERSONNEL', `Acquittement départ #${inter.id} — Engins en route.`);
+          broadcastState('STATE_UPDATED');
+          refreshAllUI();
+        }
+        showToast(`Départ acquitté pour #${currentBipIntervention.id} — Statut : En route`, 'success');
+      }
+    }
+
+    function simulateIncomingAlert() {
+      const disEngins = appState.engins.filter(e => e.status === 'Disponible');
+      const selectedEngin = disEngins.length > 0 ? [disEngins[0].id] : [appState.engins[0].id];
+      const heureStr = new Date().toTimeString().split(' ')[0];
+      const newInter = {
+        id: 'INTER-' + Math.floor(210 + Math.random() * 780),
+        motif: 'SUAP — Arrêt Cardio-Respiratoire (ACR)',
+        urgence: 'U1 — Départ Immédiat (UA)',
+        arrondissement: '13001',
+        adresse: 'Quai des Belges, Vieux-Port (Face Ombrière)',
+        requerant: 'Témoin voie publique',
+        tel: '06 00 00 00 18',
+        victimesNb: 1,
+        enginsIds: selectedEngin,
+        observations: 'Simulation alerte BIP CODIS. Homme inconscient, massage cardiaque en cours.',
+        heure: heureStr,
+        radioStatus: 'Départ',
+        status: 'Active',
+        acknowledged: false
+      };
+
+      appState.interventions.unshift(newInter);
+      selectedEngin.forEach(eid => {
+        const eng = appState.engins.find(e => e.id === eid);
+        if (eng) eng.status = 'En intervention';
+      });
+      appState.lastAlertTriggered = { triggerId: 'trig-' + Date.now(), intervention: newInter };
+      logMainCourante('CODIS-SIM', `Déclenchement BIP test #${newInter.id} sur ${newInter.adresse}`);
+      broadcastState('NEW_BIP_ALERT', newInter);
+      refreshAllUI();
+      handleIncomingBipAlert(newInter);
+    }
+
+    // =========================================================================
+    // AUTHENTIFICATION & NAVIGATION
+    // =========================================================================
+    function quickLogin(roleType) {
+      let user = appState.personnel.find(p => p.role === roleType) || appState.personnel[0];
+      completeLogin(user);
+    }
+
+    function handleCredentialLogin(event) {
+      event.preventDefault();
+      const mat = document.getElementById('login-matricule').value.trim().toUpperCase();
+      const pwd = document.getElementById('login-password').value.trim();
+      const user = appState.personnel.find(p => p.matricule.toUpperCase() === mat && p.password === pwd);
+      if (!user) {
+        showToast('Matricule ou code d\'accès incorrect.', 'error');
+        return;
+      }
+      completeLogin(user);
+    }
+
+    function completeLogin(user) {
+      currentUser = user;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const rank = getRankObj(user.rankCode);
+      const cisObj = appState.cisList.find(c => c.id === user.cisId);
+      document.getElementById('header-user-info').innerHTML = `${renderGalonBadge(user.rankCode, true)} <span>${rank.title} ${user.name} • ${cisObj ? cisObj.name : 'BMPM'}</span>`;
+
+      const badge = document.getElementById('header-role-badge');
+      if (user.role === 'codis') {
+        badge.textContent = 'CTA-CODIS';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-red-500/20 text-red-400 border border-red-500/30';
+        switchWorkspace('codis');
+      } else if (user.role === 'admin') {
+        badge.textContent = 'ÉTAT-MAJOR ADMIN';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30';
+        switchWorkspace('admin');
+      } else {
+        badge.textContent = 'PERSONNEL CIS';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-blue-500/20 text-blue-400 border border-blue-500/30';
+        switchWorkspace('personnel');
+      }
+
+      populateSelects();
+      const gardeCisSelect = document.getElementById('garde-cis-select');
+      if (gardeCisSelect && user.cisId) gardeCisSelect.value = user.cisId;
+
+      refreshAllUI();
+      showToast(`Connexion validée : ${rank.title} ${user.name}`, 'success');
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function switchWorkspace(wsName) {
+      ['codis', 'personnel', 'bilan', 'admin'].forEach(name => {
+        const el = document.getElementById(`workspace-${name}`);
+        const btn = document.getElementById(`nav-btn-${name}`);
+        if (name === wsName) {
+          el.classList.remove('hidden');
+          btn.className = 'nav-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition whitespace-nowrap';
+        } else {
+          el.classList.add('hidden');
+          btn.className = 'nav-tab px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-bmpm-800 transition whitespace-nowrap';
+        }
+      });
+
+      if (wsName === 'bilan') initBilanFormDefaults();
+      refreshAllUI();
+    }
+
+    function refreshAllUI() {
+      populateSelects();
+      renderCodisWorkspace();
+      renderPersonnelWorkspace();
+      renderBilanArchive();
+      renderAdminWorkspace();
+    }
+
+    function populateSelects() {
+      // CIS selects
+      ['garde-cis-select', 'admin-p-cis', 'admin-e-cis'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = appState.cisList.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        if (prev && appState.cisList.some(c => c.id === prev)) sel.value = prev;
+      });
+
+      // Grades select (strictement du plus haut au plus petit)
+      const gradeSel = document.getElementById('admin-p-grade');
+      if (gradeSel && gradeSel.options.length === 0) {
+        gradeSel.innerHTML = BMPM_RANKS.map(r =>
+          `<option value="${r.code}">${r.order}. [${r.code}] ${r.title} (${r.category})</option>`
+        ).join('');
+        gradeSel.value = 'MP2';
+      }
+    }
+
+    // =========================================================================
+    // WORKSPACE 1 : CTA-CODIS & MAIN COURANTE
+    // =========================================================================
+    function logMainCourante(author, text) {
+      const time = new Date().toTimeString().split(' ')[0];
+      appState.mainCourante.unshift({ time, author, text });
+      if (appState.mainCourante.length > 60) appState.mainCourante.pop();
+    }
+
+    function addManualMainCourante(event) {
+      event.preventDefault();
+      const input = document.getElementById('mc-input');
+      const text = input.value.trim();
+      if (!text) return;
+      logMainCourante(currentUser ? currentUser.matricule : 'CODIS', text);
+      input.value = '';
+      broadcastState('STATE_UPDATED');
+      renderCodisWorkspace();
+    }
+
+    function fillRandomMarseilleAddress() {
+      const samples = [
+        { addr: '24 Quai de Rive Neuve (Vieux-Port)', arr: '13007' },
+        { addr: '158 La Canebière (Angle Bd Dugommier)', arr: '13001' },
+        { addr: '310 Avenue du Prado (Rond-Point)', arr: '13008' },
+        { addr: 'Route des Calanques, Campus Luminy', arr: '13009' },
+        { addr: '48 Rue de la République', arr: '13002' },
+        { addr: 'Plage de la Pointe-Rouge (Port)', arr: '13008' }
+      ];
+      const pick = samples[Math.floor(Math.random() * samples.length)];
+      document.getElementById('codis-adresse').value = pick.addr;
+      document.getElementById('codis-arrondissement').value = pick.arr;
+    }
+
+    function updateSelectedArmementPreview() {
+      const checkedIds = Array.from(document.querySelectorAll('input[name="codis-engin-pick"]:checked')).map(cb => cb.value);
+      let crewTotal = 0;
+      checkedIds.forEach(eid => {
+        const eng = appState.engins.find(e => e.id === eid);
+        if (eng && eng.crew) {
+          crewTotal += Object.values(eng.crew).filter(Boolean).length;
+        }
+      });
+      const el = document.getElementById('codis-selected-armement');
+      if (el) el.textContent = `${checkedIds.length} engin(s) • ${crewTotal} marin(s) armé(s)`;
+    }
+
+    function renderCodisEnginsCheckboxes() {
+      const container = document.getElementById('codis-engins-selector');
+      if (!container) return;
+      container.innerHTML = appState.engins.map(eng => {
+        const cis = appState.cisList.find(c => c.id === eng.cisId);
+        const isDispo = eng.status === 'Disponible';
+        return `
+          <label class="flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition ${isDispo ? 'bg-bmpm-900 border-bmpm-700 hover:border-blue-500' : 'bg-slate-900/50 border-slate-800 opacity-55'}">
+            <input type="checkbox" name="codis-engin-pick" value="${eng.id}" ${!isDispo ? 'disabled' : ''} onchange="updateSelectedArmementPreview()" class="mt-0.5 accent-red-500" />
+            <div class="leading-tight">
+              <div class="font-mono font-bold text-xs text-white">${eng.name}</div>
+              <div class="text-[10px] text-slate-400">${cis ? cis.name.replace('CIS ', '') : ''} • ${eng.status}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+      updateSelectedArmementPreview();
+    }
+
+    function createAndDispatchIntervention(event) {
+      event.preventDefault();
+      const checked = Array.from(document.querySelectorAll('input[name="codis-engin-pick"]:checked')).map(cb => cb.value);
+      if (checked.length === 0) {
+        showToast('Sélectionnez au moins un engin disponible à engager.', 'error');
+        return;
+      }
+
+      const heureStr = new Date().toTimeString().split(' ')[0];
+      const newInter = {
+        id: 'INTER-' + Math.floor(205 + Math.random() * 790),
+        motif: document.getElementById('codis-motif').value,
+        urgence: document.getElementById('codis-urgence').value,
+        arrondissement: document.getElementById('codis-arrondissement').value,
+        adresse: document.getElementById('codis-adresse').value.trim(),
+        requerant: document.getElementById('codis-requerant').value.trim() || 'Appel 18/112',
+        tel: document.getElementById('codis-tel').value.trim() || 'Non communiqué',
+        victimesNb: parseInt(document.getElementById('codis-victimes-nb').value || '1', 10),
+        enginsIds: checked,
+        observations: document.getElementById('codis-observations').value.trim(),
+        heure: heureStr,
+        radioStatus: 'Départ',
+        status: 'Active',
+        acknowledged: false
+      };
+
+      checked.forEach(eid => {
+        const eng = appState.engins.find(e => e.id === eid);
+        if (eng) eng.status = 'En intervention';
+      });
+
+      const engNames = checked.map(id => appState.engins.find(e => e.id === id)?.name || id).join(', ');
+      logMainCourante(currentUser ? currentUser.matricule : 'CODIS', `Déclenchement #${newInter.id} (${newInter.motif}) — Engins : ${engNames}`);
+
+      appState.interventions.unshift(newInter);
+      appState.lastAlertTriggered = { triggerId: 'trig-' + Date.now(), intervention: newInter };
+      broadcastState('NEW_BIP_ALERT', newInter);
+      refreshAllUI();
+
+      playFirefighterBipSound();
+      showToast(`🚨 BIP envoyé pour #${newInter.id} !`, 'success');
+      document.getElementById('codis-observations').value = '';
+    }
+
+    function updateInterventionRadioStatus(interId, newRadioStatus) {
+      const inter = appState.interventions.find(i => i.id === interId);
+      if (!inter) return;
+      inter.radioStatus = newRadioStatus;
+      logMainCourante(currentUser ? currentUser.matricule : 'RADIO', `#${inter.id} → Statut radio : ${newRadioStatus}`);
+
+      if (newRadioStatus === 'Fin d\'intervention') {
+        inter.status = 'Clôturée';
+        inter.enginsIds.forEach(eid => {
+          const eng = appState.engins.find(e => e.id === eid);
+          if (eng) eng.status = 'Disponible';
+        });
+      }
+
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      showToast(`Statut radio mis à jour : ${newRadioStatus}`, 'info');
+    }
+
+    function renderCodisWorkspace() {
+      renderCodisEnginsCheckboxes();
+
+      const actives = appState.interventions.filter(i => i.status === 'Active');
+      const dispos = appState.engins.filter(e => e.status === 'Disponible');
+      const engages = appState.engins.filter(e => e.status === 'En intervention');
+
+      document.getElementById('stat-codis-actives').textContent = actives.length;
+      document.getElementById('stat-codis-dispo').textContent = dispos.length;
+      document.getElementById('stat-codis-engages').textContent = engages.length;
+      document.getElementById('stat-codis-bilans').textContent = appState.bilans.length;
+
+      // Interventions actives
+      const activeContainer = document.getElementById('codis-active-interventions');
+      if (actives.length === 0) {
+        activeContainer.innerHTML = `<div class="text-xs text-slate-400 italic p-4 rounded-xl bg-bmpm-950/60 border border-bmpm-800 text-center">Aucune intervention en cours sur Marseille.</div>`;
+      } else {
+        const radioSteps = ['Départ', 'Sur les lieux', 'Maître du feu / Bilan passé', 'Transport CH', 'Disponible radio', 'Fin d\'intervention'];
+        activeContainer.innerHTML = actives.map(inter => {
+          const engNames = inter.enginsIds.map(id => appState.engins.find(e => e.id === id)?.name || id).join(', ');
+          return `
+            <div class="p-4 rounded-xl bg-bmpm-950 border-2 urgent-card space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-extrabold text-xs px-2 py-0.5 rounded bg-red-600 text-white">#${inter.id}</span>
+                  <span class="text-xs font-bold text-red-400">${inter.urgence}</span>
+                  <span class="font-mono text-xs text-slate-400">• ${inter.heure}</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  📻 ${inter.radioStatus}
+                </span>
+              </div>
+              <div class="font-bold text-white text-sm">${inter.motif}</div>
+              <div class="text-xs text-blue-400">📍 ${inter.adresse} (${inter.arrondissement}) • Requérant : ${inter.requerant} (${inter.tel})</div>
+              <div class="text-xs font-mono text-amber-400 font-bold">🚒 Moyens : ${engNames}</div>
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-bmpm-800">
+                ${radioSteps.map(st => `
+                  <button onclick="updateInterventionRadioStatus('${inter.id}', '${st.replace(/'/g, "\\'")}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${inter.radioStatus === st ? 'bg-blue-600 text-white border-blue-400' : 'bg-bmpm-900 hover:bg-bmpm-800 text-slate-300 border-bmpm-700'}">
+                    ${st}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Main courante
+      const mcEl = document.getElementById('codis-main-courante');
+      if (mcEl) {
+        mcEl.innerHTML = appState.mainCourante.map(m => `
+          <div class="flex items-start gap-2 border-b border-bmpm-800/50 pb-1">
+            <span class="text-slate-500 shrink-0">[${m.time}]</span>
+            <span class="text-blue-400 font-bold shrink-0">${m.author}:</span>
+            <span class="text-slate-200">${m.text}</span>
+          </div>
+        `).join('');
+      }
+
+      // Parc engins
+      const fleetGrid = document.getElementById('codis-fleet-grid');
+      fleetGrid.innerHTML = appState.engins.map(eng => {
+        const cis = appState.cisList.find(c => c.id === eng.cisId);
+        const badgeCls = eng.status === 'Disponible'
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+          : (eng.status === 'En intervention' ? 'bg-amber-500/15 text-amber-400 border-amber-500/40' : 'bg-red-500/15 text-red-400 border-red-500/40');
+        return `
+          <div class="p-3 rounded-xl bg-bmpm-950 border border-bmpm-800 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="font-mono font-extrabold text-sm text-white">${eng.name}</span>
+                <span class="text-[10px] font-mono text-slate-400 block">${eng.plate} • ${cis ? cis.name : ''}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeCls}">${eng.status}</span>
+            </div>
+            <select onchange="changeEnginState('${eng.id}', this.value)" class="w-full px-2 py-1 rounded-lg bg-bmpm-900 border border-bmpm-700 text-xs text-slate-200">
+              ${['Disponible', 'En intervention', 'Indisponible / Maintenance'].map(st =>
+                `<option value="${st}" ${eng.status === st ? 'selected' : ''}>${st}</option>`
+              ).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeEnginState(enginId, status) {
+      const eng = appState.engins.find(e => e.id === enginId);
+      if (!eng) return;
+      eng.status = status;
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+    }
+
+    // =========================================================================
+    // WORKSPACE 2 : PERSONNEL & FEUILLE DE GARDE JOURNALIÈRE
+    // =========================================================================
+    function setMyDutyStatus(newStatus) {
+      if (!currentUser) return;
+      const p = appState.personnel.find(x => x.id === currentUser.id);
+      if (p) {
+        p.dutyStatus = newStatus;
+        currentUser.dutyStatus = newStatus;
+        broadcastState('STATE_UPDATED');
+        renderPersonnelWorkspace();
+        showToast(`Statut mis à jour : ${newStatus}`, 'info');
+      }
+    }
+
+    function assignCrewSlot(enginId, slotKey, personnelId) {
+      const eng = appState.engins.find(e => e.id === enginId);
+      if (!eng) return;
+      eng.crew[slotKey] = personnelId;
+      broadcastState('STATE_UPDATED');
+      renderFeuilleDeGarde();
+      showToast(`Feuille de garde mise à jour (${eng.name})`, 'success');
+    }
+
+    function renderPersonnelWorkspace() {
+      if (!currentUser) return;
+      const rank = getRankObj(currentUser.rankCode);
+      const cisObj = appState.cisList.find(c => c.id === currentUser.cisId);
+
+      document.getElementById('perso-rank-emblem').innerHTML = renderGalonBadge(currentUser.rankCode, false);
+      document.getElementById('perso-name-title').textContent = `${rank.title} ${currentUser.name}`;
+      document.getElementById('perso-matricule-badge').textContent = `${currentUser.matricule} • [${rank.code}]`;
+      document.getElementById('perso-cis-subtitle').textContent = `${cisObj ? cisObj.name : 'BMPM'} • Spécialité : ${currentUser.spec}`;
+
+      [
+        { id: 'duty-btn-garde', val: 'En garde', cls: 'bg-emerald-600/20 text-emerald-400 border-emerald-500' },
+        { id: 'duty-btn-astreinte', val: 'Astreinte', cls: 'bg-amber-600/20 text-amber-400 border-amber-500' },
+        { id: 'duty-btn-repos', val: 'Repos', cls: 'bg-slate-700 text-white border-slate-500' }
+      ].forEach(s => {
+        const btn = document.getElementById(s.id);
+        if (btn) btn.className = `px-3 py-1.5 rounded-xl text-xs font-bold border transition ${currentUser.dutyStatus === s.val ? s.cls : 'bg-bmpm-950 text-slate-400 border-bmpm-800'}`;
+      });
+
+      renderFeuilleDeGarde();
+
+      // Ordre de départ actif
+      const missionBox = document.getElementById('perso-current-mission-box');
+      const activeInter = appState.interventions.find(i => i.status === 'Active');
+      if (!activeInter) {
+        missionBox.innerHTML = `
+          <div class="p-6 rounded-xl bg-bmpm-950 border border-bmpm-800 text-center space-y-2">
+            <div class="text-2xl">📡</div>
+            <div class="font-bold text-sm text-emerald-400">VEILLE OPÉRATIONNELLE</div>
+            <p class="text-xs text-slate-400">En attente d'un déclenchement BIP du CTA-CODIS.</p>
+          </div>
+        `;
+      } else {
+        const engNames = activeInter.enginsIds.map(id => appState.engins.find(e => e.id === id)?.name || id).join(', ');
+        missionBox.innerHTML = `
+          <div class="p-4 rounded-xl bg-red-950/30 border-2 border-red-500/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded bg-red-600 text-white font-mono text-xs font-extrabold">#${activeInter.id} • ${activeInter.radioStatus}</span>
+              <span class="font-mono text-xs text-amber-400 font-bold">${activeInter.heure}</span>
+            </div>
+            <div class="font-extrabold text-sm text-white">${activeInter.motif}</div>
+            <div class="text-xs text-blue-300 font-semibold">📍 ${activeInter.adresse} (${activeInter.arrondissement})</div>
+            <div class="text-xs font-mono text-amber-400 font-bold">🚒 Engins : ${engNames}</div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button onclick="switchWorkspace('bilan')" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs text-center transition">
+                🩺 Rédiger Fiche Bilan SUAP
+              </button>
+              <button onclick="handleIncomingBipAlert(appState.interventions.find(i => i.id === '${activeInter.id}'))" class="px-3 py-2.5 rounded-xl bg-bmpm-800 hover:bg-bmpm-700 text-slate-200 font-semibold text-xs">
+                📟 Ticket BIP
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderFeuilleDeGarde() {
+      const selectedCisId = document.getElementById('garde-cis-select')?.value || appState.cisList[0]?.id;
+      const cisEngins = appState.engins.filter(e => e.cisId === selectedCisId);
+      const cisPersonnel = appState.personnel.filter(p => p.cisId === selectedCisId);
+
+      // Calcul effectifs armés
+      let armedCount = 0;
+      cisEngins.forEach(e => {
+        armedCount += Object.values(e.crew).filter(Boolean).length;
+      });
+      const sumEl = document.getElementById('garde-armement-summary');
+      if (sumEl) sumEl.textContent = `Effectifs armés sur engins : ${armedCount} marin(s)-pompier(s) • ${cisEngins.length} agrès`;
+
+      // Liste effectifs CIS
+      const rosterList = document.getElementById('garde-roster-list');
+      if (rosterList) {
+        rosterList.innerHTML = cisPersonnel.map(p => {
+          const r = getRankObj(p.rankCode);
+          const dot = p.dutyStatus === 'En garde' ? 'bg-emerald-400' : (p.dutyStatus === 'Astreinte' ? 'bg-amber-400' : 'bg-slate-500');
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-bmpm-950 border border-bmpm-800 text-xs">
+              <div class="flex items-center gap-2">
+                ${renderGalonBadge(p.rankCode, true)}
+                <div>
+                  <span class="font-bold text-white block">${r.title} ${p.name}</span>
+                  <span class="font-mono text-[10px] text-slate-400">${p.matricule} • ${p.spec}</span>
+                </div>
+              </div>
+              <span class="flex items-center gap-1.5 font-semibold text-slate-300 shrink-0">
+                <span class="w-2 h-2 rounded-full ${dot}"></span> ${p.dutyStatus}
+              </span>
+            </div>
+          `;
+        }).join('') || `<div class="text-xs text-slate-500 italic">Aucun personnel affecté à ce CIS.</div>`;
+      }
+
+      // Feuille de garde des engins
+      const container = document.getElementById('feuille-de-garde-container');
+      if (!container) return;
+
+      const slots = [
+        { key: 'chef', label: "Chef d'agrès" },
+        { key: 'conducteur', label: 'Conducteur' },
+        { key: 'equipier1', label: "Chef d'équipe" },
+        { key: 'equipier2', label: 'Équipier' }
+      ];
+
+      container.innerHTML = cisEngins.map(eng => {
+        const badgeCls = eng.status === 'Disponible' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40' : 'bg-amber-500/15 text-amber-400 border-amber-500/40';
+        return `
+          <div class="p-4 rounded-xl bg-bmpm-950 border border-bmpm-800 space-y-3">
+            <div class="flex items-center justify-between border-b border-bmpm-800/80 pb-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-bmpm-800 font-mono font-extrabold text-sm text-blue-400">${eng.name}</span>
+                <span class="text-xs text-slate-400 font-mono">${eng.type} • ${eng.plate}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeCls}">${eng.status}</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${slots.map(slot => {
+                const assignedId = eng.crew[slot.key] || '';
+                return `
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-400 mb-1">${slot.label}</label>
+                    <select onchange="assignCrewSlot('${eng.id}', '${slot.key}', this.value)"
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-bmpm-900 border border-bmpm-700 text-xs text-white focus:outline-none focus:border-blue-500">
+                      <option value="">-- Poste vacant --</option>
+                      ${appState.personnel.map(p => {
+                        const r = getRankObj(p.rankCode);
+                        return `<option value="${p.id}" ${assignedId === p.id ? 'selected' : ''}>[${r.code}] ${r.title} ${p.name}</option>`;
+                      }).join('')}
+                    </select>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('') || `<div class="text-xs text-slate-400 italic p-4 bg-bmpm-950 rounded-xl">Aucun engin affecté à ce CIS.</div>`;
+    }
+
+    function openPrintableFeuilleDeGarde() {
+      const selectedCisId = document.getElementById('garde-cis-select').value;
+      const shift = document.getElementById('garde-shift-select').value;
+      const cis = appState.cisList.find(c => c.id === selectedCisId);
+      const cisEngins = appState.engins.filter(e => e.cisId === selectedCisId);
+
+      document.getElementById('modal-doc-title').textContent = '📋 FEUILLE DE GARDE OFFICIELLE BMPM';
+      document.getElementById('modal-doc-ref').textContent = `${cis ? cis.name : ''} • ${new Date().toLocaleDateString('fr-FR')}`;
+
+      const getMemberText = (pid) => {
+        const p = appState.personnel.find(x => x.id === pid);
+        if (!p) return 'Non armé';
+        const r = getRankObj(p.rankCode);
+        return `[${r.code}] ${r.title} ${p.name} (${p.matricule})`;
+      };
+
+      document.getElementById('printable-document-area').innerHTML = `
+        <div class="border-b border-slate-700 pb-4 flex justify-between items-start">
+          <div>
+            <div class="text-xs font-mono font-bold text-blue-400 uppercase">BATAILLON DE MARINS-POMPIERS DE MARSEILLE</div>
+            <h3 class="text-xl font-extrabold mt-0.5">FEUILLE DE GARDE — ${cis ? cis.name.toUpperCase() : ''}</h3>
+            <div class="text-xs text-slate-400 mt-1">Période : <strong>${shift}</strong> • Date : <strong>${new Date().toLocaleDateString('fr-FR')}</strong></div>
+          </div>
+        </div>
+        <div class="space-y-4">
+          ${cisEngins.map(e => `
+            <div class="p-4 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+              <div class="font-bold text-base mb-2">${e.name} (${e.type} — ${e.plate}) — Statut : ${e.status}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div>• <strong>Chef d'agrès :</strong> ${getMemberText(e.crew.chef)}</div>
+                <div>• <strong>Conducteur :</strong> ${getMemberText(e.crew.conducteur)}</div>
+                <div>• <strong>Chef d'équipe :</strong> ${getMemberText(e.crew.equipier1)}</div>
+                <div>• <strong>Équipier :</strong> ${getMemberText(e.crew.equipier2)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      const modal = document.getElementById('view-doc-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // =========================================================================
+    // WORKSPACE 3 : FICHE BILAN SUAP COMPLÈTE
+    // =========================================================================
+    function initBilanFormDefaults() {
+      const interSelect = document.getElementById('bilan-inter-id');
+      if (interSelect) {
+        interSelect.innerHTML = appState.interventions.map(i =>
+          `<option value="${i.id}">#${i.id} — ${i.motif.substring(0, 34)}</option>`
+        ).join('') + `<option value="HORS-TICKET">Intervention spontanée</option>`;
+      }
+      const enginSelect = document.getElementById('bilan-engin');
+      if (enginSelect) {
+        enginSelect.innerHTML = appState.engins.map(e => `<option value="${e.name}">${e.name} (${e.type})</option>`).join('');
+      }
+      const dtInput = document.getElementById('bilan-datetime');
+      if (dtInput) {
+        const now = new Date();
+        dtInput.value = now.toLocaleDateString('fr-FR') + ' ' + now.toTimeString().slice(0, 5);
+      }
+      if (currentUser && document.getElementById('bilan-sig-ca') && !document.getElementById('bilan-sig-ca').value) {
+        const r = getRankObj(currentUser.rankCode);
+        document.getElementById('bilan-sig-ca').value = `${r.code} ${currentUser.name}`;
+      }
+      updateGlasgowScore();
+    }
+
+    function updateGlasgowScore() {
+      const y = parseInt(document.getElementById('gcs-eyes')?.value || '4', 10);
+      const v = parseInt(document.getElementById('gcs-verbal')?.value || '5', 10);
+      const m = parseInt(document.getElementById('gcs-motor')?.value || '6', 10);
+      const total = y + v + m;
+      const badge = document.getElementById('glasgow-total-badge');
+      if (!badge) return;
+      badge.textContent = `GCS : ${total} / 15`;
+      badge.className = total <= 8
+        ? 'px-2.5 py-0.5 rounded-lg bg-red-500/20 text-red-400 border border-red-500/40 font-mono text-xs font-extrabold'
+        : (total <= 12
+          ? 'px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/40 font-mono text-xs font-extrabold'
+          : 'px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono text-xs font-extrabold');
+    }
+
+    function resetBilanForm() {
+      ['bilan-nom', 'bilan-prenom', 'bilan-dob', 'bilan-age', 'bilan-victime-adresse', 'bilan-circonstances', 'bilan-samu', 'bilan-sig-hopital'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.querySelectorAll('input[name="bilan-geste"], input[name="bilan-lesion"]').forEach(cb => cb.checked = false);
+      initBilanFormDefaults();
+      showToast('Formulaire Fiche Bilan réinitialisé.', 'info');
+    }
+
+    function saveFicheBilan(event) {
+      event.preventDefault();
+      const y = parseInt(document.getElementById('gcs-eyes').value, 10);
+      const v = parseInt(document.getElementById('gcs-verbal').value, 10);
+      const m = parseInt(document.getElementById('gcs-motor').value, 10);
+
+      const newBilan = {
+        id: 'BIL-' + Math.floor(802 + Math.random() * 190),
+        interId: document.getElementById('bilan-inter-id').value,
+        enginName: document.getElementById('bilan-engin').value,
+        datetime: document.getElementById('bilan-datetime').value,
+        nom: document.getElementById('bilan-nom').value.trim().toUpperCase(),
+        prenom: document.getElementById('bilan-prenom').value.trim(),
+        dob: document.getElementById('bilan-dob').value || 'Non renseignée',
+        age: document.getElementById('bilan-age').value,
+        sexe: document.getElementById('bilan-sexe').value,
+        victimeAdresse: document.getElementById('bilan-victime-adresse').value.trim() || 'Non renseignée',
+        circonstances: document.getElementById('bilan-circonstances').value.trim(),
+        va: document.getElementById('bilan-va').value,
+        ventilation: document.getElementById('bilan-ventilation').value,
+        circulation: document.getElementById('bilan-circulation').value,
+        gcs: { eyes: y, verbal: v, motor: m, total: y + v + m },
+        fr: document.getElementById('bilan-fr').value,
+        spo2: document.getElementById('bilan-spo2').value,
+        fc: document.getElementById('bilan-fc').value,
+        ta: document.getElementById('bilan-ta').value,
+        temp: document.getElementById('bilan-temp').value,
+        glycemie: document.getElementById('bilan-glycemie').value,
+        eva: document.getElementById('bilan-eva').value,
+        pupilles: document.getElementById('bilan-pupilles').value,
+        lesions: Array.from(document.querySelectorAll('input[name="bilan-lesion"]:checked')).map(cb => cb.value),
+        gestes: Array.from(document.querySelectorAll('input[name="bilan-geste"]:checked')).map(cb => cb.value),
+        devenir: document.getElementById('bilan-devenir').value,
+        samu: document.getElementById('bilan-samu').value.trim() || 'Non renseigné',
+        sigCa: document.getElementById('bilan-sig-ca').value.trim(),
+        sigHopital: document.getElementById('bilan-sig-hopital').value.trim() || 'En attente accueil'
+      };
+
+      appState.bilans.unshift(newBilan);
+      logMainCourante(newBilan.enginName, `Transmission Fiche Bilan #${newBilan.id} (${newBilan.nom} ${newBilan.prenom}) — ${newBilan.devenir}`);
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      showToast(`Fiche Bilan #${newBilan.id} enregistrée !`, 'success');
+      openBilanModal(newBilan.id);
+    }
+
+    function renderBilanArchive() {
+      const list = document.getElementById('bilan-archive-list');
+      if (!list) return;
+      list.innerHTML = appState.bilans.map(b => `
+        <div class="p-3.5 rounded-xl bg-bmpm-950 border border-bmpm-800 hover:border-blue-500/60 transition space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-bold text-xs text-blue-400">#${b.id} (${b.interId})</span>
+            <span class="font-mono text-[11px] text-slate-400">${b.datetime}</span>
+          </div>
+          <div class="font-bold text-sm text-white">${b.nom} ${b.prenom} <span class="text-xs font-normal text-slate-400">(${b.age} ans • ${b.sexe})</span></div>
+          <div class="text-xs text-slate-300 line-clamp-2">${b.circonstances}</div>
+          <div class="flex items-center justify-between pt-1.5 border-t border-bmpm-800/80 text-[11px]">
+            <span class="font-mono text-emerald-400">GCS ${b.gcs.total}/15 • SpO2 ${b.spo2}%</span>
+            <button onclick="openBilanModal('${b.id}')" class="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 font-bold">
+              Ouvrir / PDF
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openBilanModal(bilanId) {
+      const b = appState.bilans.find(x => x.id === bilanId);
+      if (!b) return;
+      document.getElementById('modal-doc-title').textContent = '🩺 FICHE BILAN SECOURISTE (SUAP)';
+      document.getElementById('modal-doc-ref').textContent = `#${b.id} • ${b.datetime}`;
+      document.getElementById('printable-document-area').innerHTML = `
+        <div class="border-b border-slate-700 pb-4 flex flex-wrap justify-between items-start gap-4">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-widest text-blue-400 font-bold">BATAILLON DE MARINS-POMPIERS DE MARSEILLE</div>
+            <h3 class="text-xl font-extrabold mt-0.5">FICHE BILAN SECOURS À VICTIME — #${b.id}</h3>
+          </div>
+          <div class="font-mono text-xs text-right">
+            <div>Intervention : <strong>#${b.interId}</strong></div>
+            <div>Engin : <strong>${b.enginName}</strong></div>
+            <div>Date/Heure : <strong>${b.datetime}</strong></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-bmpm-950/60 p-4 rounded-xl border border-bmpm-800">
+          <div>
+            <div class="text-xs uppercase text-slate-400 font-bold mb-1">Identité Victime</div>
+            <div class="text-base font-bold">${b.nom} ${b.prenom}</div>
+            <div class="text-xs text-slate-300">Né(e) le : ${b.dob} • Âge : ${b.age} ans • Sexe : ${b.sexe}</div>
+            <div class="text-xs text-slate-400 mt-0.5">Domicile : ${b.victimeAdresse}</div>
+          </div>
+          <div>
+            <div class="text-xs uppercase text-slate-400 font-bold mb-1">Circonstances & Plainte</div>
+            <div class="text-xs leading-relaxed">${b.circonstances}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+            <div class="text-[11px] text-slate-400">Conscience / VA</div>
+            <div class="font-bold text-xs mt-0.5">${b.va}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+            <div class="text-[11px] text-slate-400">Ventilation</div>
+            <div class="font-bold text-xs mt-0.5">${b.ventilation}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+            <div class="text-[11px] text-slate-400">Circulation</div>
+            <div class="font-bold text-xs mt-0.5">${b.circulation}</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+          <div class="text-xs uppercase text-amber-400 font-bold mb-2">Score de Glasgow & Constantes Vitales</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+            <div>Glasgow : <strong>${b.gcs.total}/15</strong> (Y${b.gcs.eyes} V${b.gcs.verbal} M${b.gcs.motor})</div>
+            <div>FR : <strong>${b.fr} /min</strong></div>
+            <div>SpO2 : <strong>${b.spo2} %</strong></div>
+            <div>FC : <strong>${b.fc} bpm</strong></div>
+            <div>TA : <strong>${b.ta} mmHg</strong></div>
+            <div>Temp : <strong>${b.temp} °C</strong></div>
+            <div>Glycémie : <strong>${b.glycemie} g/L</strong></div>
+            <div>Douleur EVA : <strong>${b.eva}/10</strong></div>
+          </div>
+          <div class="text-xs mt-2 text-slate-300">Pupilles : <strong>${b.pupilles}</strong> • Zones lésionnelles : <strong>${(b.lesions && b.lesions.length > 0) ? b.lesions.join(', ') : 'Aucune lésion apparente'}</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+            <div class="text-xs uppercase text-blue-400 font-bold mb-1.5">Gestes de Secours Effectués</div>
+            <div class="text-xs">${b.gestes.length > 0 ? b.gestes.map(g => `• ${g}`).join('<br>') : 'Surveillance et mise au repos'}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-bmpm-950/60 border border-bmpm-800">
+            <div class="text-xs uppercase text-emerald-400 font-bold mb-1.5">Régulation SAMU 13 & Orientation</div>
+            <div class="text-xs font-bold">${b.devenir}</div>
+            <div class="text-xs text-slate-400 mt-1">${b.samu}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 pt-2 border-t border-slate-700 font-mono text-xs">
+          <div>Signature Chef d'Agrès : <strong>${b.sigCa}</strong></div>
+          <div>Signature Accueil Hospitalier : <strong>${b.sigHopital}</strong></div>
+        </div>
+      `;
+      const modal = document.getElementById('view-doc-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDocModal() {
+      const modal = document.getElementById('view-doc-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // WORKSPACE 4 : ÉTAT-MAJOR / ADMIN & PROMOTION SUR LES 20 GRADES BMPM
+    // =========================================================================
+    function promoteOrDemotePersonnel(personnelId, direction) {
+      const p = appState.personnel.find(x => x.id === personnelId);
+      if (!p) return;
+      const idx = BMPM_RANKS.findIndex(r => r.code === p.rankCode);
+      if (idx === -1) return;
+
+      // direction: -1 = promotion (vers order 1 Vice-amiral), +1 = rétrogradation (vers order 20 EMP)
+      const nextIdx = idx + direction;
+      if (nextIdx < 0 || nextIdx >= BMPM_RANKS.length) {
+        showToast(direction < 0 ? 'Grade maximal atteint (Vice-amiral).' : 'Grade minimal atteint (Élève marin-pompier).', 'info');
+        return;
+      }
+
+      p.rankCode = BMPM_RANKS[nextIdx].code;
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      showToast(`${p.name} nommé au grade de ${BMPM_RANKS[nextIdx].title} [${BMPM_RANKS[nextIdx].code}]`, 'success');
+    }
+
+    function adminAddPersonnel(event) {
+      event.preventDefault();
+      const rankCode = document.getElementById('admin-p-grade').value;
+      const name = document.getElementById('admin-p-name').value.trim();
+      const matricule = document.getElementById('admin-p-matricule').value.trim().toUpperCase();
+      const cisId = document.getElementById('admin-p-cis').value;
+      const spec = document.getElementById('admin-p-spec').value;
+      const role = document.getElementById('admin-p-role').value;
+      const password = document.getElementById('admin-p-password').value.trim();
+
+      if (appState.personnel.some(p => p.matricule === matricule)) {
+        showToast('Ce matricule existe déjà.', 'error');
+        return;
+      }
+
+      appState.personnel.push({
+        id: 'p-' + Date.now(),
+        matricule,
+        password,
+        rankCode,
+        name,
+        cisId,
+        spec,
+        role,
+        dutyStatus: 'En garde'
+      });
+
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      document.getElementById('admin-p-name').value = '';
+      document.getElementById('admin-p-matricule').value = '';
+      const r = getRankObj(rankCode);
+      showToast(`${r.title} ${name} (${matricule}) incorporé au BMPM.`, 'success');
+    }
+
+    function adminDeletePersonnel(id) {
+      if (appState.personnel.length <= 1) return;
+      appState.personnel = appState.personnel.filter(p => p.id !== id);
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      showToast('Marin-pompier radié des effectifs.', 'info');
+    }
+
+    function adminAddCis(event) {
+      event.preventDefault();
+      const name = document.getElementById('admin-cis-name').value.trim();
+      const sector = document.getElementById('admin-cis-sector').value.trim();
+      appState.cisList.push({ id: 'cis-' + Date.now(), name, sector });
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      document.getElementById('admin-cis-name').value = '';
+      document.getElementById('admin-cis-sector').value = '';
+      showToast(`${name} ajouté.`, 'success');
+    }
+
+    function adminAddEngin(event) {
+      event.preventDefault();
+      const name = document.getElementById('admin-e-name').value.trim().toUpperCase();
+      const type = document.getElementById('admin-e-type').value;
+      const plate = document.getElementById('admin-e-plate').value.trim().toUpperCase();
+      const cisId = document.getElementById('admin-e-cis').value;
+
+      appState.engins.push({
+        id: 'e-' + Date.now(),
+        name,
+        type,
+        plate,
+        cisId,
+        status: 'Disponible',
+        crew: { chef: '', conducteur: '', equipier1: '', equipier2: '' }
+      });
+
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      document.getElementById('admin-e-name').value = '';
+      document.getElementById('admin-e-plate').value = '';
+      showToast(`Engin ${name} (${plate}) ajouté au parc.`, 'success');
+    }
+
+    function adminDeleteEngin(id) {
+      appState.engins = appState.engins.filter(e => e.id !== id);
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      showToast('Engin retiré du parc.', 'info');
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = loadState();
+      broadcastState('STATE_UPDATED');
+      refreshAllUI();
+      showToast('Données de démonstration réinitialisées.', 'info');
+    }
+
+    function renderAdminWorkspace() {
+      const countBadge = document.getElementById('admin-count-personnel');
+      if (countBadge) countBadge.textContent = `${appState.personnel.length} Marins-Pompiers`;
+
+      // Trier les effectifs du plus haut grade au plus petit grade
+      const sortedPersonnel = [...appState.personnel].sort((a, b) => {
+        return getRankObj(a.rankCode).order - getRankObj(b.rankCode).order;
+      });
+
+      const pTable = document.getElementById('admin-personnel-table');
+      if (pTable) {
+        pTable.innerHTML = sortedPersonnel.map(p => {
+          const r = getRankObj(p.rankCode);
+          const cis = appState.cisList.find(c => c.id === p.cisId);
+          return `
+            <tr class="hover:bg-bmpm-950/60">
+              <td class="py-2.5 px-2">
+                <div class="flex items-center gap-2">
+                  ${renderGalonBadge(p.rankCode, true)}
+                  <span class="font-semibold text-white">${r.title}</span>
+                </div>
+              </td>
+              <td class="py-2.5 px-2">
+                <div class="font-bold text-white">${p.name}</div>
+                <div class="font-mono text-[10px] text-blue-400">${p.matricule} • ${p.role.toUpperCase()}</div>
+              </td>
+              <td class="py-2.5 px-2 text-slate-300">
+                <div>${cis ? cis.name : '-'}</div>
+                <div class="text-[10px] text-slate-400">${p.spec}</div>
+              </td>
+              <td class="py-2.5 px-2 text-center">
+                <div class="inline-flex items-center gap-1">
+                  <button onclick="promoteOrDemotePersonnel('${p.id}', -1)" title="Promouvoir au grade supérieur" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold">▲</button>
+                  <button onclick="promoteOrDemotePersonnel('${p.id}', 1)" title="Rétrograder au grade inférieur" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 font-bold">▼</button>
+                </div>
+              </td>
+              <td class="py-2.5 px-2 text-right">
+                <button onclick="adminDeletePersonnel('${p.id}')" class="px-2 py-1 rounded bg-red-500/15 hover:bg-red-500/30 text-red-400 text-[11px] font-bold">
+                  Radier
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Annuaire hiérarchique complet des 20 grades du plus haut au plus petit
+      const dirEl = document.getElementById('admin-ranks-directory');
+      if (dirEl) {
+        dirEl.innerHTML = BMPM_RANKS.map(r => `
+          <div class="p-2.5 rounded-xl bg-bmpm-950 border border-bmpm-800 flex items-center gap-3">
+            ${renderGalonBadge(r.code, false)}
+            <div class="min-w-0">
+              <div class="text-[10px] font-mono text-slate-400">#${r.order} • ${r.category}</div>
+              <div class="font-bold text-xs text-white truncate" title="${r.title}">${r.title}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // CIS List
+      const cisListEl = document.getElementById('admin-cis-list');
+      if (cisListEl) {
+        cisListEl.innerHTML = appState.cisList.map(c => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-bmpm-950 border border-bmpm-800 text-xs">
+            <span class="font-bold text-white">${c.name}</span>
+            <span class="text-slate-400 font-mono text-[11px]">${c.sector}</span>
+          </div>
+        `).join('');
+      }
+
+      // Engins List
+      const engListEl = document.getElementById('admin-engins-list');
+      if (engListEl) {
+        engListEl.innerHTML = appState.engins.map(e => {
+          const cis = appState.cisList.find(c => c.id === e.cisId);
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-bmpm-950 border border-bmpm-800 text-xs">
+              <div>
+                <span class="font-mono font-bold text-blue-400">${e.name}</span>
+                <span class="text-slate-400 ml-1">(${e.type} • ${e.plate})</span>
+                <div class="text-[10px] text-slate-500">${cis ? cis.name : ''}</div>
+              </div>
+              <button onclick="adminDeleteEngin('${e.id}')" class="text-red-400 hover:text-red-300 font-bold text-[11px]">
+                Retirer
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // TOAST & HORLOGE TEMPS RÉEL
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+        error: 'bg-red-950/95 border-red-500 text-red-200',
+        info: 'bg-bmpm-900/95 border-blue-500 text-blue-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100">✕</button>`;
+      container.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
+    }
+
+    function updateClock() {
+      const el = document.getElementById('live-clock');
+      if (el) el.textContent = new Date().toTimeString().split(' ')[0];
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+      populateSelects();
+      initBilanFormDefaults();
+    });
+  </script>
+</body>
+</html>
